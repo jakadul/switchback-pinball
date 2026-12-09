@@ -17,6 +17,21 @@ export function el(tag, className, content) {
   return node;
 }
 
+/** Add a module's own stylesheet to the page once (each HUD part owns its layout rules). */
+export function injectStyles(id, css) {
+  if (document.getElementById(id)) return;
+  const style = document.createElement('style');
+  style.id = id;
+  style.textContent = css;
+  document.head.append(style);
+}
+
+const SCORE_CSS = `
+  .hud-score { width: 204px; min-width: 0; padding: 9px 11px; }
+  .hud-score .score-value { font-size: 34px; overflow: hidden; }
+  .hud-score .score-value.long { font-size: 30px; }
+`;
+
 /** Set text only when it changed (keeps the DOM quiet at 60 fps). */
 export function setText(node, text) {
   const s = String(text);
@@ -25,6 +40,7 @@ export function setText(node, text) {
 
 /** The score panel, appended to `host`. */
 export function createScorePanel(host) {
+  injectStyles('hud-score-css', SCORE_CSS);
   const score = el('div', 'score-value', '0');
   const best = el('span', 'score-best', '');
   const nextLabel = el('div', 'score-next-label', '');
@@ -59,6 +75,7 @@ export function createScorePanel(host) {
     update(snap) {
       if (!snap) return;
       setText(score, formatScore(snap.score));
+      score.classList.toggle('long', Math.round(snap.score || 0) >= 1_000_000);
       const lb = snap.leaderboard ?? {};
       setText(best, `BEST ${formatScore(Math.max(lb.bestScore ?? 0, snap.score))}`);
       const next = lb.nextTarget;

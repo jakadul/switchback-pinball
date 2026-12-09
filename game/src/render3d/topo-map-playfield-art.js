@@ -32,11 +32,11 @@ export function labelTexture(text, { fg = '#ffffff', bg = null, size = 128, font
 
 function paintTerrain(g, rand) {
   const grad = g.createLinearGradient(0, 0, 0, PX_H);
-  grad.addColorStop(0, '#f4ece6'); // snowfields at the top
-  grad.addColorStop(0.18, '#c9d7a0');
-  grad.addColorStop(0.5, '#9cc46a');
-  grad.addColorStop(0.82, '#d8b46a');
-  grad.addColorStop(1, '#c0703e');
+  grad.addColorStop(0, '#e6d6e6'); // snowfields at the top, tinted by the dusk
+  grad.addColorStop(0.16, '#a9c27a');
+  grad.addColorStop(0.45, '#6fa64e');
+  grad.addColorStop(0.8, '#c2923e');
+  grad.addColorStop(1, '#a85a30');
   g.fillStyle = grad;
   g.fillRect(0, 0, PX_W, PX_H);
   // Contour lines: rings of a few hills, wobbling, in alternating warm tones.

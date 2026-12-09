@@ -31,7 +31,7 @@ export function createDrainBridge(root) {
   const halo = new THREE.Mesh(new THREE.RingGeometry(r * 2, r * 3.4, 40), haloMat);
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.02;
-  const glow = glowSprite(0x39ff7a, 1.4);
+  const glow = glowSprite(0x39ff7a, 0.9);
   group.add(socket, post, cap, collar, halo, glow);
   const wisps = [];
   for (let i = 0; i < WISPS; i += 1) {
@@ -56,10 +56,10 @@ export function createDrainBridge(root) {
       collarMat.color.copy(warning ? AMBER : EMERALD);
       collar.visible = h > 0.05 && !blinkOff;
       haloMat.color.copy(warning ? AMBER : EMERALD);
-      haloMat.opacity = h * (0.55 + 0.25 * Math.sin(time * 6));
+      haloMat.opacity = h * (0.4 + 0.15 * Math.sin(time * 6));
       halo.scale.setScalar(1 + 0.15 * Math.sin(time * 3));
       glow.position.y = top + 0.1;
-      glow.material.opacity = h;
+      glow.material.opacity = h * 0.6;
       glow.material.color.copy(warning ? AMBER : EMERALD);
       for (const w of wisps) {
         const t = (time * 0.7 + w.phase) % 1;

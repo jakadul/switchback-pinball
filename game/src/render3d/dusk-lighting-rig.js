@@ -38,9 +38,9 @@ export function glowSprite(color, size) {
 
 /** The rig, added to `scene`; update() returns the camera shake offset for this frame. */
 export function createLightingRig(scene) {
-  const hemi = new THREE.HemisphereLight(0xffd6f0, 0xffb070, 1.25);
+  const hemi = new THREE.HemisphereLight(0xffd6f0, 0xc87a60, 0.8);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffc68a, 2.6);
+  const key = new THREE.DirectionalLight(0xffc68a, 2.3);
   key.position.set(-9, 14, -6);
   key.target.position.set(0, 0, 0.5);
   key.castShadow = true;
@@ -52,7 +52,7 @@ export function createLightingRig(scene) {
   const fill = new THREE.DirectionalLight(0xc8b8ff, 0.7);
   fill.position.set(8, 6, 10);
   scene.add(fill);
-  const front = new THREE.PointLight(0xffe2b0, 18, 16, 1.6);
+  const front = new THREE.PointLight(0xffe2b0, 9, 16, 1.6);
   front.position.set(0, 4.5, 6.5);
   scene.add(front);
 

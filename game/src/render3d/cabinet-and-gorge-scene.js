@@ -90,6 +90,95 @@ function pines(rand, count, spread, z, color) {
   return mesh;
 }
 
+/**
+ * The gorge floor the cabinet stands in: a misty plum-to-indigo valley floor under everything,
+ * terraced canyon slopes rising on both sides with pines on their ledges, and warm village and
+ * station lanterns along the valley walls. Nothing in the frame is ever left black.
+ */
+function gorgeValley(rand) {
+  const group = new THREE.Group();
+  const floorTex = paintedTexture(256, 256, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h / 2, w * 0.75);
+    grad.addColorStop(0, '#b0607e');
+    grad.addColorStop(0.5, '#6a3f7a');
+    grad.addColorStop(1, '#3c2c66');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 400; i += 1) {
+      g.fillStyle = `rgba(255,220,200,${rand() * 0.08})`;
+      g.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 1 + rand() * 3);
+    }
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshLambertMaterial({ map: floorTex }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.6;
+  floor.receiveShadow = true;
+  group.add(floor);
+  const slopeColors = [0x7a4a7e, 0x5f4486, 0x4a3c7a];
+  for (const side of [-1, 1]) {
+    slopeColors.forEach((color, tier) => {
+      const terrace = new THREE.Mesh(new THREE.BoxGeometry(9, 1.4 + tier * 1.6, 70), new THREE.MeshLambertMaterial({ color }));
+      terrace.position.set(side * (6.5 + tier * 4.2), -1.6 + (1.4 + tier * 1.6) / 2, -18);
+      terrace.rotation.z = side * -0.08;
+      group.add(terrace);
+    });
+  }
+  const pineMat = new THREE.MeshLambertMaterial({ color: 0x2f6a4a, emissive: 0x10261c });
+  const snowMat = new THREE.MeshLambertMaterial({ color: 0xffe8ee, emissive: 0x3a2a40 });
+  for (let i = 0; i < 90; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const tier = Math.floor(rand() * 3);
+    const s = 0.5 + rand() * 0.7;
+    const pine = new THREE.Mesh(new THREE.ConeGeometry(0.45 * s, 1.7 * s, 6), pineMat);
+    const x = side * (4.6 + tier * 4.2 + rand() * 3);
+    const y = -1.6 + 1.4 + tier * 1.6 + 0.8 * s;
+    const z = 8 - rand() * 46;
+    pine.position.set(x, y, z);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2 * s, 0.5 * s, 6), snowMat);
+    cap.position.set(x, y + 0.62 * s, z);
+    group.add(pine, cap);
+  }
+  const lanternTex = paintedTexture(32, 32, (g) => {
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,240,190,1)');
+    grad.addColorStop(0.35, 'rgba(255,190,90,0.7)');
+    grad.addColorStop(1, 'rgba(255,150,60,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+  });
+  const lanternMat = new THREE.SpriteMaterial({ map: lanternTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  for (let i = 0; i < 46; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const tier = Math.floor(rand() * 3);
+    const lamp = new THREE.Sprite(lanternMat);
+    lamp.position.set(side * (5 + tier * 4.2 + rand() * 3), -1.6 + 1.5 + tier * 1.6, 6 - rand() * 44);
+    lamp.scale.setScalar(0.35 + rand() * 0.35);
+    group.add(lamp);
+  }
+  return group;
+}
+
+function drainPlaqueTexture() {
+  return paintedTexture(512, 96, (g, w, h) => {
+    g.fillStyle = '#d8a548';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#7a4a1a';
+    g.lineWidth = 6;
+    g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = '#7a4a1a';
+    for (const [x, y] of [[18, 18], [w - 18, 18], [18, h - 18], [w - 18, h - 18]]) {
+      g.beginPath();
+      g.arc(x, y, 5, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.font = '900 58px Georgia, serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#2a1408';
+    g.fillText('CANYON DRAIN', w / 2, h / 2 + 3);
+  });
+}
+
 function woodTexture() {
   return paintedTexture(256, 1024, (g, w, h) => {
     g.fillStyle = '#8a4e28';
@@ -156,6 +245,13 @@ function buildCabinet(root) {
   under.position.set(0, -0.32, 0);
   under.receiveShadow = true;
   root.add(lockbar, apronBase, under);
+  // The Canyon Drain chute in the apron, with its brass plaque facing the player.
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.36), new THREE.MeshStandardMaterial({ color: 0x1a2a34, roughness: 0.9 }));
+  chute.position.set(0, 0.3, HALF_L * SCALE - 0.02);
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshStandardMaterial({ map: drainPlaqueTexture(), metalness: 0.5, roughness: 0.35, emissive: 0x3a2408 }));
+  plaque.rotation.x = -Math.PI / 2 + 0.35;
+  plaque.position.set(0, 0.31, HALF_L * SCALE + 0.38);
+  root.add(chute, plaque);
   const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 12), brass);
   plunger.rotation.x = Math.PI / 2;
   const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.35 }));
@@ -190,10 +286,11 @@ export function createStage(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x4a3468); // dusk plum: nothing in the frame is ever black
   scene.fog = new THREE.Fog(0xb86a8a, 40, 95);
   scene.add(skyDome());
   const rand = mulberry32(2026);
@@ -201,6 +298,7 @@ export function createStage(canvas) {
   scene.add(ridge(rand, { width: 120, base: -6, height: 18, peaks: 6, z: -40, color: 0x5f4a86, snow: 0xfff2f0, snowLine: 0.55 }));
   scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x2f5a58, snow: 0xf4ece6, snowLine: 0.7 }));
   scene.add(pines(rand, 70, 18, -8, 0x1f4d3a));
+  scene.add(gorgeValley(rand));
   const root = new THREE.Group();
   scene.add(root);
   const cabinet = buildCabinet(root);

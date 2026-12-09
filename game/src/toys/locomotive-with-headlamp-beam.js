@@ -50,7 +50,10 @@ function buildEngine() {
   dome.position.set(0.15, 0.52, 0);
   const cab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.4), crimson);
   cab.position.set(-0.38, 0.45, 0);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.46), iron);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.46), crimson);
+  const roofRim = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.48), brass);
+  roofRim.position.set(-0.38, 0.65, 0);
+  e.add(roofRim);
   roof.position.set(-0.38, 0.67, 0);
   const windowMat = new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false });
   for (const side of [-1, 1]) {
@@ -131,7 +134,7 @@ export function createLocomotive(root, turntable) {
       cone.position.copy(lampWorld);
       cone.lookAt(aim);
       cone.scale.set(1, 1, lampWorld.distanceTo(aim));
-      coneMat.opacity = 0.2 + 0.18 * intensity;
+      coneMat.opacity = 0.14 + 0.12 * intensity;
       pool.position.copy(aim).setY(0.08);
       pool.material.opacity = 0.7 + 0.3 * Math.sin(time * 4);
       for (const p of puffs) {

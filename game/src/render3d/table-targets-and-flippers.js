@@ -37,7 +37,7 @@ function buildFlipper(def) {
   cap.position.y = 0.12;
   pivot.add(bat, band, cap);
   pivot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  const fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  const fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xe8a040, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   fan.position.copy(pivot.position).setY(0.32);
   return { def, pivot, fan, lastFan: '' };
 }
@@ -47,7 +47,7 @@ const batYaw = (side, a) => Math.atan2(Math.sin(a), side * Math.cos(a));
 
 function updateFan(f, live) {
   const speed = Math.abs(live.omega);
-  f.fan.material.opacity = Math.min(0.55, speed / 60);
+  f.fan.material.opacity = Math.min(0.32, speed / 110); // a translucent amber arc, never a white glare
   if (speed < 3) return;
   const from = batYaw(f.def.side, live.sweep[live.sweep.length - 1]);
   const to = batYaw(f.def.side, live.angle);

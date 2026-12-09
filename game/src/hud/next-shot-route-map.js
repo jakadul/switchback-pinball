@@ -4,7 +4,13 @@
 // pips for the S-T-E-A-M and R-A-I-L drop banks and the S-U-M-M-I-T rollover letters.
 import { SHOTS } from '../table/switchback-table-layout.js';
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
-import { el, formatScore, setText } from './giant-score-and-best.js';
+import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
+
+const SHOT_CSS = `
+  .hud-shot { width: 204px; min-width: 0; padding: 9px 11px; }
+  .hud-shot .shot-lit { font-size: 21px; white-space: nowrap; overflow: hidden; }
+  .hud-shot .shot-value, .hud-shot .shot-next { font-size: 13px; }
+`;
 
 const LABELS = Object.fromEntries(SHOTS.map((s) => [s.id, s.label]));
 
@@ -25,6 +31,7 @@ function syncPips(group, items) {
 
 /** The shot panel, appended to `host`. */
 export function createShotPanel(host) {
+  injectStyles('hud-shot-css', SHOT_CSS);
   const lit = el('div', 'shot-lit', '');
   const value = el('div', 'shot-value', '');
   const next = el('div', 'shot-next', '');
@@ -55,7 +62,7 @@ export function createShotPanel(host) {
       setText(lit, mb ? 'EVERY SIGNAL GREEN' : snap.headlamp.litShotLabel ?? '');
       setText(value, `${formatScore(scaleBySteam(SCORE_VALUES.litShotBase, mult))} PTS · ×${mult} STEAM`);
       const nextId = snap.switchback?.nextTarget;
-      setText(next, nextId ? `NEXT SWITCHBACK → ${LABELS[nextId] ?? nextId}` : '');
+      setText(next, nextId ? `NEXT → ${LABELS[nextId] ?? nextId}` : '');
       const r = snap.routes?.activeRoute;
       if (r) {
         setText(routeName, `ROUTE · ${r.name}`);

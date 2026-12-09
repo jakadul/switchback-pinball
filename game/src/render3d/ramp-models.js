@@ -129,15 +129,19 @@ function buildDome(def, i) {
   skirt.position.y = 0.13;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.92, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), brass);
   dome.position.y = 0.22;
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.62, 24), new THREE.MeshBasicMaterial({ map: labelTexture(['10K', '15K', '20K'][i], { bg: '#ffd27a', fg: '#7a1a14' }), toneMapped: false }));
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 24), new THREE.MeshBasicMaterial({ map: labelTexture(['10K', '15K', '20K'][i], { bg: '#ffd27a', fg: '#7a1a14' }), toneMapped: false }));
   cap.rotation.x = -Math.PI / 2;
   cap.position.y = 0.22 + r * 0.93;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.2, 0.025, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false }));
+  // A steady warm-gold halo ring around every dome so all three read as lit targets.
+  const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 1.6, 40), new THREE.MeshBasicMaterial({ color: 0xffc25a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.02;
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.06;
-  const glow = glowSprite(0xffb84a, r * 4);
-  glow.position.y = 0.5;
-  group.add(base, skirt, dome, cap, ring, glow);
+  const glow = glowSprite(0xffb84a, r * 5.5);
+  glow.position.y = 0.55;
+  group.add(base, skirt, dome, cap, ring, halo, glow);
   group.position.copy(toWorld(def.x, def.y, 0));
   group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return { group, skirt, ring, glow };
@@ -179,7 +183,7 @@ export function createRampModels(root) {
         d.skirt.position.y = 0.13 - (st && st.ring > 0 ? 0.05 : 0);
         d.ring.scale.setScalar(1 + (flash > 0 ? (1 - flash) * 1.6 : 0));
         d.ring.material.opacity = flash * 0.9;
-        d.glow.material.opacity = 0.35 + flash * 0.65 + Math.sin(time * 3 + i) * 0.05;
+        d.glow.material.opacity = 0.6 + flash * 0.4 + Math.sin(time * 3 + i) * 0.05;
         d.glow.scale.setScalar(0.9 + flash * 0.8 + ringT * 0);
       });
       const slingState = physics?.rubber?.slings ?? [];

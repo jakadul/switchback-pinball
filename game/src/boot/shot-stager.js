@@ -12,7 +12,9 @@ export const SHOT_NAMES = Object.freeze(['cover', 'switchback', 'bridge-save', '
 const COVER_MIN_STEAM = 4;
 const COVER_MIN_SCORE = 300_000;
 const COVER_LOCKS = 2;
-const MAX_SHOTS = 14;
+const MAX_SHOTS = 18;
+const RAMP_IDS = ['trestle', 'viaduct'];
+const COVER_BALL_OUTSET = 16.5; // stop once the ball has crossed over and rides the open outer side of the table
 
 function stepUntil(rules, done, maxTicks = 720) {
   for (let i = 0; i < maxTicks; i += 1) if (done(rules.stepFixed())) return true;
@@ -60,27 +62,59 @@ function startPlaying(rules, seed) {
   for (let i = 0; i < 90; i += 1) rules.stepFixed();
 }
 
+/** Let the table run for `ticks`, a scripted player keeping the ball out of the drain. */
+function keepAlive(rules, ticks) {
+  for (let i = 0; i < ticks; i += 1) {
+    const ball = primary(rules);
+    if (ball && ball.y < 24 && !ball.ramp) placeBall(ball, TABLE.centerX, 45, 0, -25);
+    rules.stepFixed();
+  }
+}
+
 /**
- * The cover: a match in full swing. Lock two cars, follow the headlamp until steam and score are
- * high, then fire the ball up the Stone Viaduct and stop the clock while it is high on the rails.
+ * Real ball control on the left flipper: hold it up, feed the ball down the left inlane so it
+ * settles into a cradle, then fire it back down at the held flipper for a live-catch attempt.
+ */
+function cradleAndCatch(rules) {
+  const ball = primary(rules);
+  if (!ball) return;
+  rules.setFlipper('left', true);
+  placeBall(ball, 5.5, 26, 0, -80);
+  for (let i = 0; i < 300; i += 1) rules.stepFixed();
+  placeBall(ball, 17.5, 30, 2, -230);
+  for (let i = 0; i < 200; i += 1) rules.stepFixed();
+  rules.setFlipper('left', false);
+  for (let i = 0; i < 6; i += 1) rules.stepFixed();
+}
+
+/**
+ * The cover: a match in full swing. Two cars locked, real ball control on the flippers, steam
+ * and score built by following the headlamp until the trestle is lit, then the ball fired up the
+ * crossing ramp that is not lit and the clock stopped once it has crossed over, high on the open outer side.
  */
 function stageCover(seed) {
   const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
   startPlaying(rules, seed);
+  cradleAndCatch(rules);
   for (let lock = 0; lock < COVER_LOCKS; lock += 1) {
     clearSteamBank(rules);
+    keepAlive(rules, 160);
     playShot(rules, 'roundhouse');
   }
   for (let shots = 0; shots < MAX_SHOTS; shots += 1) {
     const s = rules.getSnapshot();
-    if (s.steam.multiplier >= COVER_MIN_STEAM && s.score >= COVER_MIN_SCORE && s.headlamp.litShotId !== 'viaduct') break;
-    playShot(rules, s.headlamp.litShotId === 'roundhouse' && s.roundhouse.lockedCars >= COVER_LOCKS ? 'trestle' : s.headlamp.litShotId);
+    const ready = s.steam.multiplier >= COVER_MIN_STEAM && s.score >= COVER_MIN_SCORE;
+    if (ready && RAMP_IDS.includes(s.headlamp.litShotId)) break;
+    const lit = s.headlamp.litShotId;
+    playShot(rules, lit === 'roundhouse' && s.roundhouse.lockedCars >= COVER_LOCKS ? 'trestle' : lit);
   }
   const ball = primary(rules);
   if (ball) {
-    const e = SHOT_ENTRIES.viaduct;
+    // Climb the ramp that is NOT lit, so the headlamp beam visibly lands on the other, lit one.
+    const lit = rules.getSnapshot().headlamp.litShotId;
+    const e = SHOT_ENTRIES[lit === 'viaduct' ? 'trestle' : 'viaduct'];
     placeBall(ball, e.x, e.y, e.vx, e.vy);
-    stepUntil(rules, () => ball.ramp !== null && ball.z > 8.5, 480);
+    stepUntil(rules, () => ball.ramp !== null && ball.ramp.passedApex && Math.abs(ball.x - TABLE.centerX) > COVER_BALL_OUTSET, 480);
   }
   return rules;
 }

@@ -11,11 +11,13 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Camera presets: eye position, look-at point and vertical field of view. */
 export const CAMERA_PRESETS = Object.freeze({
-  cover: { eye: v(0, 10.4, 9.0), look: v(0, 0, -0.55), fov: 40 },
-  play: { eye: v(0, 10.4, 9.0), look: v(0, 0, -0.55), fov: 40 },
-  multiball: { eye: v(0, 11.2, 9.6), look: v(0, 0, -0.75), fov: 40 },
-  switchback: { eye: toWorld(TURNTABLE.x - 6, TURNTABLE.y - 26, 52), look: toWorld(TURNTABLE.x, TURNTABLE.y - 5, 4), fov: 40 },
-  'bridge-save': { eye: toWorld(DRAIN.bridge.x + 4, DRAIN.bridge.y - 24, 34), look: toWorld(DRAIN.bridge.x, DRAIN.bridge.y + 7, 0), fov: 44 },
+  // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
+  cover: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
+  play: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
+  multiball: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
+  // Locomotive, headlamp cone, the domes and a ramp-riding ball together.
+  switchback: { eye: toWorld(TURNTABLE.x + 12, TURNTABLE.y - 30, 78), look: toWorld(TURNTABLE.x - 1, TURNTABLE.y - 2, 4), fov: 40 },
+  'bridge-save': { eye: toWorld(DRAIN.bridge.x + 4, DRAIN.bridge.y - 26, 38), look: toWorld(DRAIN.bridge.x, DRAIN.bridge.y + 5.5, 0), fov: 44 },
   end: { eye: v(0, 12.5, 10.6), look: v(0, 0.4, -1.2), fov: 42 },
 });
 

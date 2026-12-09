@@ -7,6 +7,7 @@ import { BALL } from '../core/math-and-constants.js';
 import { SCALE, toWorld } from './cabinet-and-gorge-scene.js';
 
 const MAX_BALLS = 4;
+const VISUAL_SCALE = 1.12; // drawn a touch larger than the physics ball so it reads at thumbnail size
 const TRAIL = 18;
 
 /** A small equirectangular dusk sky for reflections: gradient, sun glare and a dark ground. */
@@ -51,6 +52,24 @@ function shadowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+/** A warm additive halo so a small steel ball still pops out of a full-table frame. */
+function haloSprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,236,180,1)');
+  grad.addColorStop(0.3, 'rgba(255,150,40,0.95)');
+  grad.addColorStop(0.55, 'rgba(230,90,20,0.55)');
+  grad.addColorStop(1, 'rgba(200,60,10,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  // Normal blending: a saturated copper glow that still reads on the light playfield art.
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+}
+
 function trailMesh() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
@@ -58,7 +77,7 @@ function trailMesh() {
   const idx = [];
   for (let i = 0; i < TRAIL - 1; i += 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   geo.setIndex(idx);
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   return mesh;
@@ -67,8 +86,8 @@ function trailMesh() {
 /** Ball meshes, shadows and trails added to `root`; update() follows snapshot.balls. */
 export function createChromeBalls(root, renderer) {
   const env = duskEnvironment(renderer);
-  const radius = BALL.radius * SCALE;
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.06, envMap: env, envMapIntensity: 1.6 });
+  const radius = BALL.radius * SCALE * VISUAL_SCALE;
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.05, envMap: env, envMapIntensity: 2.3 });
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false });
   const slots = [];
   for (let i = 0; i < MAX_BALLS; i += 1) {
@@ -77,22 +96,38 @@ export function createChromeBalls(root, renderer) {
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 3, radius * 3), shadowMat.clone());
     shadow.rotation.x = -Math.PI / 2;
     const trail = trailMesh();
-    root.add(mesh, shadow, trail);
-    slots.push({ mesh, shadow, trail, history: [], id: null });
+    const halo = haloSprite();
+    halo.scale.setScalar(radius * 7);
+    halo.renderOrder = 1;
+    mesh.renderOrder = 2;
+    root.add(mesh, shadow, trail, halo);
+    slots.push({ mesh, shadow, trail, halo, history: [], id: null });
   }
   const p = new THREE.Vector3();
   const axis = new THREE.Vector3();
 
+  /**
+   * With little frame history (a freshly staged scene) the rest of the trail is laid back along
+   * the ball's real velocity, one 60 fps frame per point, so a fast ball always shows its streak.
+   */
+  function extendAlongVelocity(slot, b) {
+    const last = slot.history[slot.history.length - 1];
+    for (let k = slot.history.length; k < TRAIL; k += 1) {
+      const step = k - slot.history.length + 1;
+      slot.history.push(new THREE.Vector3(last.x - b.vx * SCALE * step / 60, last.y, last.z + b.vy * SCALE * step / 60));
+    }
+  }
+
   function paintTrail(slot, speed) {
     const pos = slot.trail.geometry.attributes.position.array;
     const col = slot.trail.geometry.attributes.color.array;
-    const glow = Math.min(1, Math.max(0, (speed - 60) / 340));
+    const glow = Math.min(1, Math.max(0, (speed - 40) / 260));
     for (let i = 0; i < TRAIL; i += 1) {
       const h = slot.history[Math.min(i, slot.history.length - 1)] ?? slot.mesh.position;
-      const w = radius * 0.9 * (1 - i / TRAIL);
+      const w = radius * 1.05 * (1 - i / TRAIL);
       pos.set([h.x - w, h.y, h.z, h.x + w, h.y, h.z], i * 6);
-      const a = glow * (1 - i / TRAIL) * 0.85;
-      col.set([1, 0.62, 0.25, a, 1, 0.62, 0.25, a], i * 8);
+      const a = glow * (1 - i / TRAIL);
+      col.set([1, 0.48, 0.12, a, 1, 0.48, 0.12, a], i * 8);
     }
     slot.trail.geometry.attributes.position.needsUpdate = true;
     slot.trail.geometry.attributes.color.needsUpdate = true;
@@ -104,15 +139,16 @@ export function createChromeBalls(root, renderer) {
       slots.forEach((slot, i) => {
         const b = balls[i];
         const on = Boolean(b);
-        slot.mesh.visible = slot.shadow.visible = slot.trail.visible = on;
+        slot.mesh.visible = slot.shadow.visible = slot.trail.visible = slot.halo.visible = on;
         if (!on) {
           slot.history.length = 0;
           return;
         }
         if (slot.id !== b.id) slot.history.length = 0;
         slot.id = b.id;
-        toWorld(b.x, b.y, b.z + BALL.radius, p);
+        toWorld(b.x, b.y, b.z + BALL.radius * VISUAL_SCALE, p);
         slot.mesh.position.copy(p);
+        slot.halo.position.copy(p);
         axis.set(b.rollAxisX, 0, -b.rollAxisY).normalize();
         if (axis.lengthSq() > 0) slot.mesh.quaternion.setFromAxisAngle(axis, b.rollAngle);
         const lift = b.z * SCALE;
@@ -121,7 +157,10 @@ export function createChromeBalls(root, renderer) {
         slot.shadow.material.opacity = Math.max(0.25, 1 - lift * 0.9);
         slot.history.unshift(p.clone());
         if (slot.history.length > TRAIL) slot.history.pop();
+        const real = slot.history.length;
+        if (real < TRAIL) extendAlongVelocity(slot, b);
         paintTrail(slot, Math.hypot(b.vx, b.vy));
+        slot.history.length = real;
       });
     },
   };

@@ -6,10 +6,20 @@ import { DROP_BANKS, POP_BUMPERS, RAMPS, SHOTS } from '../table/switchback-table
 import { ALPINE_ROUTES } from '../modes/route-catalog-six-lines.js';
 import { PRACTICE_DRILLS } from '../modes/twelve-practice-shot-drills.js';
 import { TABLE_CHALLENGES } from '../modes/sixteen-table-challenges.js';
-import { el, formatScore, setText } from './giant-score-and-best.js';
+import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
 
 export const THE_RULE = 'EVERY RAMP TURNS THE TURNTABLE — FOLLOW THE HEADLAMP TO BUILD STEAM, BURN STEAM TO SAVE YOUR BALL';
 const RECENT_SECONDS = 3;
+
+// The banner lives only in the centre safe zone between the two side panels; one line, always.
+const STRIP_CSS = `
+  .headline-banner { left: 222px; right: 222px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
+  .headline { font-size: clamp(22px, 2.5vw, 30px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .headline-sub { font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+  .rule-strip { height: 44px; box-sizing: border-box; padding: 5px 14px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 2px; }
+  .rule-strip .rule-text { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
+  .rule-strip .rule-scope { font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; color: #ffffff; }
+`;
 
 /** The scope line, counted from the definitions (multiball ball count passed in from the rules). */
 export function scopeLine(multiballBalls) {
@@ -38,11 +48,10 @@ function recentCallout(snap, codes) {
 export function headlineFor(snap, focus = null) {
   if (!snap) return '';
   const mult = snap.steam?.multiplier ?? 1;
-  const lit = snap.headlamp?.litShotLabel ?? '';
-  const multiball = `EXPRESS MULTIBALL · JACKPOT ×${mult}`;
+  const multiball = `MULTIBALL · JACKPOT ×${mult}`;
   const bridge = `BRIDGE SAVE −${snap.bridge?.steamCost ?? 2} STEAM`;
   const switchback = `SWITCHBACK! STEAM ×${mult}`;
-  const follow = `FOLLOW THE HEADLAMP · ${lit} ×${mult}`;
+  const follow = `FOLLOW THE HEADLAMP · ×${mult}`;
   if (focus === 'multiball') return multiball;
   if (focus === 'bridge-save') return bridge;
   if (focus === 'switchback') return switchback;
@@ -60,6 +69,7 @@ export function headlineFor(snap, focus = null) {
 
 /** The headline banner and the bottom rule strip, appended to `host`. */
 export function createCalloutStrips(host, { multiballBalls = 3 } = {}) {
+  injectStyles('hud-strip-css', STRIP_CSS);
   const headline = el('div', 'headline', '');
   headline.setAttribute('role', 'status');
   const sub = el('div', 'headline-sub', '');
@@ -73,7 +83,7 @@ export function createCalloutStrips(host, { multiballBalls = 3 } = {}) {
       setText(headline, text);
       banner.hidden = text === '';
       const c = snap?.callouts?.[0];
-      const fresh = c && (snap.elapsed ?? 0) - (c.time ?? -99) <= RECENT_SECONDS && c.title !== text;
+      const fresh = !focus && c && (snap.elapsed ?? 0) - (c.time ?? -99) <= RECENT_SECONDS && c.title !== text;
       setText(sub, fresh ? `${c.title}${c.points ? ` +${formatScore(c.points)}` : ''}` : '');
     },
   };

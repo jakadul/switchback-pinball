@@ -3,9 +3,18 @@
 // the left Kickback (armed, or how many orbits until it relights), the ball-save timer, a live
 // plumb-bob tilt pendulum drawn from the tilt bob with its warning count, and the ball-control
 // tally of cradles, live catches and post passes. All of it from the snapshot.
-import { el, setText } from './giant-score-and-best.js';
+import { el, injectStyles, setText } from './giant-score-and-best.js';
 
 const BOB_SIZE = 64;
+
+// Sits 8px above the 44px rule strip; compact rows so every line stays fully visible.
+const ALIVE_CSS = `
+  .hud-alive { bottom: 52px; width: 204px; min-width: 0; padding: 8px 11px; }
+  .hud-alive .alive-row { margin-top: 2px; font-size: 13px; }
+  .hud-alive .tilt-box { margin-top: 3px; }
+  .hud-alive .tilt-bob { width: 36px; height: 36px; }
+  .hud-alive .control-line { margin-top: 3px; font-size: 12px; line-height: 1.25; }
+`;
 
 function statusRow(title) {
   const state = el('span', 'alive-state', '');
@@ -45,7 +54,8 @@ function drawBob(ctx, bob) {
 
 /** The keep-alive panel, appended to `host`. */
 export function createKeepAlivePanel(host) {
-  const bridge = statusRow('BRIDGE SAVE [B]');
+  injectStyles('hud-alive-css', ALIVE_CSS);
+  const bridge = statusRow('BRIDGE [B]');
   const kickback = statusRow('LEFT KICKBACK');
   const ballSave = statusRow('BALL SAVE');
   const canvas = el('canvas', 'tilt-bob');
@@ -83,7 +93,7 @@ export function createKeepAlivePanel(host) {
       setText(tiltLabel, t.tilted ? 'TILT!' : `TILT WARNINGS ${t.warnings ?? 0}/${totalWarnings}`);
       tiltLabel.dataset.tone = t.tilted ? 'warn' : 'off';
       const c = snap.control ?? {};
-      setText(control, `CRADLES ${c.cradles ?? 0} · LIVE CATCHES ${c.liveCatches ?? 0} · POST PASSES ${c.postPasses ?? 0}`);
+      setText(control, `CRADLES ${c.cradles ?? 0} · CATCHES ${c.liveCatches ?? 0} · PASSES ${c.postPasses ?? 0}`);
     },
   };
 }
