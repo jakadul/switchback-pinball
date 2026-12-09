@@ -1,0 +1,334 @@
+// Routes raw 240Hz physics solver events (ramps, sensors, bumpers, drop targets, Roundhouse scoop,
+// kickback, bridge save, flipper catches, drains) into SWITCHBACK's rule and mode controllers.
+// Extracted from match-state-machine.js so state transitions and event routing stay cleanly separated.
+import { SCORE_VALUES, STEAM_DELTAS, scaleBySteam } from '../rules/scoring-values.js';
+import { BALL_SAVE_TUNING } from '../rules/ball-save-and-tilt.js';
+
+/**
+ * Create the event dispatcher bound to all live rule, mode, physics and match helpers.
+ */
+export function createPhysicsEventRouter(ctx) {
+  const {
+    physics,
+    match,
+    headlamp,
+    steam,
+    bridgeSave,
+    kickback,
+    roundhouse,
+    ballSaveTilt,
+    dropBanks,
+    topLanes,
+    skillCombo,
+    control,
+    spinner,
+    routes,
+    multiball,
+    wizard,
+    drills,
+    emit,
+    addCallout,
+    addScore,
+    syncHeadlampFlags,
+    spawnAutoMultiballExtra,
+    triggerMultiballStart,
+    triggerWizardStart,
+    handleDrain,
+  } = ctx;
+
+  function checkDrillProgress(out, kind, payload = {}) {
+    const res = drills.recordEvent(kind, payload);
+    if (!res.progressed) return;
+    emit(out, { type: 'drill-progress', drill: res.drill, passed: res.passed });
+    if (res.passed) {
+      addCallout(out, 'drill-pass', `DRILL COMPLETE: ${res.drill.title}`, 'WELL EXECUTED!');
+      emit(out, { type: 'drill-pass', drill: res.drill });
+    }
+  }
+
+  function handleRouteResult(out, rt) {
+    if (!rt || !rt.advanced) return;
+    addScore(out, rt.points, rt.completed ? `route-complete:${rt.route.id}` : `route-step:${rt.route.id}`);
+    if (rt.steamReward) steam.addSteam(rt.steamReward);
+    if (rt.completed) {
+      addCallout(out, 'route-complete', `ROUTE COMPLETE: ${rt.route.name}`, `+${rt.timeBonus.toLocaleString()} TIME BONUS`, rt.points);
+      emit(out, { type: 'route-complete', route: rt.route, points: rt.points });
+      if (wizard.checkQualification({ routesCompleted: routes.snapshot().completedCount, multiballsStarted: roundhouse.snapshot().multiballsStarted })) {
+        addCallout(out, 'wizard-ready', 'SUMMIT WIZARD QUALIFIED!', 'SHOOT ROUNDHOUSE');
+        emit(out, { type: 'wizard-qualified' });
+      }
+    } else {
+      emit(out, { type: 'route-step', route: rt.route, nextStep: rt.nextStep, points: rt.points });
+    }
+  }
+
+  function handleMajorShot(out, shotId, { isRamp = false } = {}) {
+    const mult = steam.multiplier();
+    const res = headlamp.handleShot(shotId, { isRamp });
+    if (res.wasLit) match.litShotsTotal += 1;
+
+    if (res.turntableTurned) {
+      emit(out, { type: 'turntable-turn', from: shotId, to: res.newLitShot, angle: res.targetAngle });
+    }
+
+    if (wizard.snapshot().active) {
+      const wRes = wizard.onShot(shotId, mult);
+      if (wRes) {
+        addScore(out, wRes.points, wRes.kind);
+        addCallout(out, wRes.kind, wRes.kind === 'grand-summit-payout' ? 'GRAND SUMMIT PAYOUT!' : 'SUMMIT WIZARD SHOT', shotId.toUpperCase(), wRes.points);
+        emit(out, { type: wRes.kind, ...wRes });
+      }
+    }
+
+    if (multiball.snapshot().active && isRamp) {
+      const jp = multiball.onRampMade(shotId, mult);
+      if (jp) {
+        addScore(out, jp.points, jp.kind);
+        addCallout(out, jp.kind, jp.kind === 'double-jackpot' ? 'DOUBLE JACKPOT!' : 'EXPRESS JACKPOT!', `${mult}× STEAM`, jp.points);
+        emit(out, { type: jp.kind, ...jp });
+      }
+    }
+
+    const base = res.wasLit
+      ? SCORE_VALUES.litShotBase
+      : isRamp
+        ? SCORE_VALUES.unlitRamp
+        : shotId === 'roundhouse'
+          ? SCORE_VALUES.roundhouseScoop
+          : SCORE_VALUES.unlitOrbit;
+
+    addScore(out, scaleBySteam(base, mult), res.wasLit ? `lit-shot:${shotId}` : `shot:${shotId}`);
+
+    const steamGain = res.wasLit ? STEAM_DELTAS.litShot : isRamp ? STEAM_DELTAS.rampUnlit : 0;
+    if (steamGain > 0) {
+      const sg = steam.addSteam(steamGain);
+      if (sg.multiplier > match.peakSteamThisBall) match.peakSteamThisBall = sg.multiplier;
+      emit(out, { type: 'steam-change', delta: sg.delta, multiplier: sg.multiplier, leveledUp: sg.leveledUp });
+    }
+
+    if (res.wasLit) {
+      addCallout(out, 'lit-shot', `SWITCHBACK: ${shotId.toUpperCase()}`, `STEAM ${steam.multiplier()}× → ${res.newLitShot.toUpperCase()}`, scaleBySteam(base, mult));
+      emit(out, { type: 'lit-shot', shotId, nextLitShot: res.newLitShot, streak: res.streak, completedLap: res.completedLap });
+    }
+
+    const combo = skillCombo.onMajorShot(shotId, { wasLit: res.wasLit, isRamp, steamMultiplier: steam.multiplier() });
+    if (combo.superSkill) {
+      addScore(out, combo.superSkill.points, 'super-skill-shot');
+      steam.addSteam(combo.superSkill.steamGain);
+      addCallout(out, 'super-skill-shot', combo.superSkill.callout.title, combo.superSkill.callout.subtitle, combo.superSkill.points);
+      emit(out, { type: 'skill-shot', super: true, points: combo.superSkill.points });
+      if (match.phase === 'drill-mode') checkDrillProgress(out, 'skill-shot');
+    }
+    if (combo.isCombo) {
+      addScore(out, combo.comboPoints, 'combo');
+      steam.addSteam(STEAM_DELTAS.switchbackChain);
+      addCallout(out, 'combo', combo.callout.title, combo.callout.subtitle, combo.comboPoints);
+      emit(out, { type: 'combo', count: combo.comboCount, isCrossRamp: combo.isCrossRamp, points: combo.comboPoints });
+      if (match.phase === 'drill-mode' && combo.isCrossRamp) checkDrillProgress(out, 'cross-ramp');
+    }
+
+    if (match.phase === 'playing') {
+      if (!routes.activeRoute() && (res.wasLit || isRamp)) {
+        const started = routes.startRoute();
+        if (started) {
+          addCallout(out, 'route-start', `ROUTE: ${started.name}`, started.brief);
+          emit(out, { type: 'route-start', route: started });
+        }
+      }
+      handleRouteResult(out, routes.onProgressEvent({ kind: 'shot', target: shotId, wasLit: res.wasLit, steamMultiplier: steam.multiplier() }));
+    }
+
+    if (match.phase === 'drill-mode') {
+      checkDrillProgress(out, 'shot', { id: shotId });
+      if (isRamp) checkDrillProgress(out, 'ramp-made', { id: shotId });
+    }
+    syncHeadlampFlags();
+  }
+
+  function processPhysicsEvent(ev, out) {
+    emit(out, ev);
+    if (ballSaveTilt.snapshot().tilted && ev.type !== 'drain') return;
+
+    const mult = steam.multiplier();
+
+    switch (ev.type) {
+      case 'launch':
+        skillCombo.onLaunch({ auto: ev.id === 'auto', windowSec: 3.5 });
+        if (match.phase === 'ready') {
+          match.phase = 'playing';
+          ballSaveTilt.armBallSave(BALL_SAVE_TUNING.launchGraceSec);
+        }
+        break;
+      case 'bumper':
+        addScore(out, scaleBySteam(SCORE_VALUES.bumperHit, mult), 'bumper');
+        steam.addSteam(STEAM_DELTAS.bumperHit);
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'bumper');
+        break;
+      case 'slingshot':
+        addScore(out, scaleBySteam(SCORE_VALUES.slingshotHit, mult), 'slingshot');
+        break;
+      case 'rubber-post':
+        addScore(out, scaleBySteam(SCORE_VALUES.rubberPostHit, mult), 'rubber-post');
+        break;
+      case 'ramp-made':
+        match.rampsThisBall += 1;
+        match.rampsTotal += 1;
+        handleMajorShot(out, ev.id, { isRamp: true });
+        break;
+      case 'drop-target': {
+        const res = dropBanks.onTargetHit(ev.id, mult);
+        if (!res) break;
+        addScore(out, res.points, `drop-target:${res.bank}`);
+        steam.addSteam(res.steamGain);
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'drop-target', { bank: res.bank });
+        if (res.bankCompleted) {
+          emit(out, { type: 'drop-bank-complete', bank: res.bank, points: res.points });
+          addCallout(out, 'bank-complete', `${res.bank.toUpperCase()} BANK COMPLETE!`, res.bank === 'steam' ? 'KICKBACK & LOCK LIT' : 'SPINNER 2× BOOST', res.points);
+          if (res.relightKickback) {
+            const kb = kickback.onSteamBankComplete(mult);
+            if (kb.relit) {
+              addScore(out, kb.points, 'kickback-relight');
+              emit(out, { type: 'kickback-relight', reason: 'steam-bank' });
+            }
+          }
+          if (res.qualifyLock) {
+            roundhouse.qualifyLock();
+            if (multiball.snapshot().active && multiball.tryAddABall(physics.activeBalls().length)) {
+              spawnAutoMultiballExtra(1, 0.4);
+              addCallout(out, 'add-a-ball', 'ADD-A-BALL!', 'EXTRA EXPRESS CAR DISPATCHED');
+            }
+          }
+          if (res.boostSpinner) spinner.boostSpinner();
+          if (match.phase === 'playing') {
+            handleRouteResult(out, routes.onProgressEvent({ kind: 'bank', target: res.bank, steamMultiplier: steam.multiplier() }));
+          }
+          syncHeadlampFlags();
+        }
+        break;
+      }
+      case 'roundhouse-scoop': {
+        if (wizard.snapshot().qualified && !wizard.snapshot().active) {
+          triggerWizardStart(out);
+          break;
+        }
+        if (multiball.snapshot().active) {
+          const sj = multiball.onRoundhouseHit(mult);
+          if (sj) {
+            addScore(out, sj.points, 'super-jackpot');
+            addCallout(out, 'super-jackpot', 'SUPER JACKPOT!', `${mult}× STEAM ROUNDHOUSE`, sj.points);
+            emit(out, { type: 'super-jackpot', ...sj });
+          }
+          handleMajorShot(out, 'roundhouse', { isRamp: false });
+          break;
+        }
+        const headlampAtRh = headlamp.snapshot().litShotId === 'roundhouse';
+        const lockRes = roundhouse.onScoopEntered({ headlampAtRoundhouse: headlampAtRh, inMultiball: false, steamMultiplier: mult });
+        if (lockRes.locked) {
+          addScore(out, lockRes.points, 'car-lock');
+          addCallout(out, 'car-locked', `LOCKED: ${lockRes.carName}`, `${lockRes.lockedCars}/3 CARRIAGES`, lockRes.points);
+          emit(out, { type: 'car-locked', ...lockRes });
+          if (lockRes.startMultiball) triggerMultiballStart(out);
+        }
+        handleMajorShot(out, 'roundhouse', { isRamp: false });
+        break;
+      }
+      case 'sensor':
+        handleSensor(ev, out, mult);
+        break;
+      case 'bridge-save': {
+        const res = bridgeSave.onBridgeSaveEvent();
+        addScore(out, res.points, 'bridge-save');
+        addCallout(out, 'bridge-save', 'BRASS BRIDGE SAVE!', 'STEAM WELL SPENT', res.points);
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'bridge-save');
+        break;
+      }
+      case 'kickback': {
+        const res = kickback.onKickbackFired(mult);
+        addScore(out, res.points, 'kickback');
+        addCallout(out, 'kickback', 'CANYON KICKBACK!', 'RELIGHT VIA S-T-E-A-M OR TUNNEL', res.points);
+        break;
+      }
+      case 'live-catch': {
+        const tech = control.onLiveCatch(ev.id, mult);
+        if (tech) {
+          addScore(out, tech.points, 'live-catch');
+          addCallout(out, 'live-catch', 'LIVE CATCH!', `${ev.id.toUpperCase()} FLIPPER`, tech.points);
+          if (match.phase === 'drill-mode') checkDrillProgress(out, 'live-catch');
+        }
+        break;
+      }
+      case 'cradle':
+        control.onCradle(ev.id);
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'cradle');
+        break;
+      case 'flipper': {
+        const ball = physics.findBall(ev.ballId);
+        const techs = control.onFlipperContact(ev, ball, mult);
+        for (const tech of techs) {
+          addScore(out, tech.points, tech.kind);
+          addCallout(out, tech.kind, tech.kind === 'drop-catch' ? 'DROP CATCH!' : 'POST PASS!', `${ev.id.toUpperCase()} FLIPPER`, tech.points);
+          emit(out, { type: tech.kind, ...tech });
+          if (match.phase === 'drill-mode') checkDrillProgress(out, tech.kind);
+        }
+        break;
+      }
+      case 'drain':
+        handleDrain(out);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function handleSensor(ev, out, mult) {
+    if (ev.id === 'shooter-exit') {
+      match.ballEnteredPlay = true;
+      if (match.phase === 'ready') {
+        match.phase = 'playing';
+        ballSaveTilt.armBallSave(BALL_SAVE_TUNING.launchGraceSec);
+      }
+    } else if (ev.id === 'orbit-left-entry') {
+      spinner.onOrbitEntry('left', ev.ballId, ev.speed);
+      const kb = kickback.onLeftOrbit(mult);
+      if (kb.relit) {
+        addScore(out, kb.points, 'kickback-relight');
+        addCallout(out, 'kickback-relight', 'KICKBACK RELIT!', 'TUNNEL ORBIT');
+        emit(out, { type: 'kickback-relight', reason: 'tunnel-orbit' });
+      }
+      handleMajorShot(out, 'tunnel', { isRamp: false });
+    } else if (ev.id === 'orbit-right-entry') {
+      spinner.onOrbitEntry('right', ev.ballId, ev.speed);
+      handleMajorShot(out, 'gorge', { isRamp: false });
+    } else if (ev.id === 'orbit-summit') {
+      const loop = spinner.onOrbitSummit(ev.ballId, mult);
+      if (loop?.completed) {
+        addScore(out, loop.points, 'orbit-loop');
+        steam.addSteam(loop.steamGain);
+        addCallout(out, 'orbit-loop', 'FULL ORBIT LOOP!', loop.side.toUpperCase(), loop.points);
+        emit(out, { type: 'orbit-loop', ...loop });
+      }
+    } else if (ev.id === 'lane-west' || ev.id === 'lane-summit' || ev.id === 'lane-east') {
+      const laneRes = topLanes.onLaneRollover(ev.id, mult);
+      if (!laneRes) return;
+      addScore(out, laneRes.points, 'top-lane');
+      emit(out, { type: 'top-lane', ...laneRes });
+      const sk = skillCombo.checkTopLaneSkillShot({ isSkillLane: laneRes.isSkillLane, steamMultiplier: mult });
+      if (sk) {
+        addScore(out, sk.points, 'skill-shot');
+        steam.addSteam(sk.steamGain);
+        addCallout(out, 'skill-shot', sk.callout.title, sk.callout.subtitle, sk.points);
+        emit(out, { type: 'skill-shot', super: false, points: sk.points });
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'skill-shot');
+      }
+      if (laneRes.completedSet) {
+        addCallout(out, 'top-lane-complete', `BONUS ${laneRes.bonusMultiplier}×`, `S-U-M-M-I-T (${laneRes.summitLetter})`, laneRes.points);
+        emit(out, { type: 'top-lane-complete', bonusMultiplier: laneRes.bonusMultiplier, letter: laneRes.summitLetter });
+        if (match.phase === 'playing') {
+          handleRouteResult(out, routes.onProgressEvent({ kind: 'top-lane-set', target: 'summit', steamMultiplier: steam.multiplier() }));
+        }
+      }
+    }
+  }
+
+  return { processPhysicsEvent };
+}
