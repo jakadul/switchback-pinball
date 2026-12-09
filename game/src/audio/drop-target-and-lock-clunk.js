@@ -2,7 +2,10 @@
 // carriage lock coupling clunk, Brass Drain Bridge pneumatic rise + brass thud, and left Kickback
 // plunger firing impulse.
 
+import { createScoopSolenoidKick } from './scoop-solenoid-kick.js';
+
 export function createDropTargetAndLockSounds(bus) {
+  const scoopKicker = createScoopSolenoidKick(bus);
   /** Crisp plastic/brass drop target snapping flush into the playfield. */
   function playDropTargetHit(remainingInBank = 3) {
     const nodes = bus.getNodes();
@@ -53,6 +56,8 @@ export function createDropTargetAndLockSounds(bus) {
 
   /** Heavy metallic coupling clunk when a carriage locks at the Roundhouse turntable. */
   function playRoundhouseLock(lockedCount = 1) {
+    scoopKicker.playScoopCapture({ level: 0.18 });
+    scoopKicker.playScoopKick({ power: 0.9, delaySec: 0.22 });
     const nodes = bus.getNodes();
     if (!nodes) return;
     const { ctx, sfx, now } = nodes;
@@ -188,6 +193,7 @@ export function createDropTargetAndLockSounds(bus) {
     playDropTargetHit,
     playBankReset,
     playRoundhouseLock,
+    playScoopKick: scoopKicker.playScoopKick,
     playBridgeRaise,
     playBridgeBounce,
     playKickbackFire,

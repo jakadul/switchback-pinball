@@ -1,146 +1,54 @@
-// 12 focused Practice Shot Drills built on the real 240Hz physics table. Each drill places the
-// steel ball on a realistic feed (inlane roll, plunger rest, center drop, or upper flipper feed),
-// sets the headlamp target and required Steam level, and grades real execution until the drill
-// goal is met.
-import { TABLE } from '../core/math-and-constants.js';
-import { BALL_START } from '../table/switchback-table-layout.js';
-
-const CX = TABLE.centerX;
+// 12 focused Practice Shot Drills built on the real 240Hz physics table. Assembles the 12
+// dedicated drill modules under `src/drills/` — each with exact ball spawn physics, target-zone
+// geometry, flipper timing windows, coaching tips, and par-score/star grading.
+import { FOREHAND_TRESTLE_DRILL, evaluateForehandTrestle } from '../drills/forehand-trestle-drill.js';
+import { BACKHAND_VIADUCT_DRILL, evaluateBackhandViaduct } from '../drills/backhand-viaduct-drill.js';
+import { CROSS_TRESTLE_SWITCHBACK_DRILL, evaluateCrossTrestleSwitchback } from '../drills/cross-trestle-switchback-drill.js';
+import { TUNNEL_ORBIT_WHIP_DRILL, evaluateTunnelOrbitWhip } from '../drills/tunnel-orbit-whip-drill.js';
+import { GORGE_ORBIT_FEED_DRILL, evaluateGorgeOrbitFeed } from '../drills/gorge-orbit-feed-drill.js';
+import { ROUNDHOUSE_SCOOP_LOCK_DRILL, evaluateRoundhouseScoopLock } from '../drills/roundhouse-scoop-lock-drill.js';
+import { PLUNGER_SKILL_SHOT_DRILL, evaluatePlungerSkillShot } from '../drills/plunger-skill-shot-drill.js';
+import { BRIDGE_SAVE_TIMING_DRILL, evaluateBridgeSaveTiming } from '../drills/bridge-save-timing-drill.js';
+import { LIVE_CATCH_TRAP_DRILL, evaluateLiveCatchTrap } from '../drills/live-catch-trap-drill.js';
+import { STEAM_DROP_SWEEP_DRILL, evaluateSteamDropSweep } from '../drills/steam-drop-sweep-drill.js';
+import { RAIL_DROP_SWEEP_DRILL, evaluateRailDropSweep } from '../drills/rail-drop-sweep-drill.js';
+import { EXPRESS_UPPER_FLIPPER_DRILL, evaluateExpressUpperFlipper } from '../drills/express-upper-flipper-drill.js';
 
 export const PRACTICE_DRILLS = Object.freeze([
-  Object.freeze({
-    id: 'forehand-trestle',
-    title: 'FOREHAND TIMBER TRESTLE',
-    difficulty: 'Starter',
-    hint: 'Trap on the right flipper, then snap early to climb the left Timber Trestle ramp.',
-    litShot: 'trestle',
-    startSteamBars: 1,
-    spawn: { x: 43.1, y: 27.5, vx: 0, vy: -72 },
-    goal: { type: 'ramp', target: 'trestle', count: 2 },
-    timeLimitSec: 35,
-  }),
-  Object.freeze({
-    id: 'backhand-viaduct',
-    title: 'BACKHAND STONE VIADUCT',
-    difficulty: 'Intermediate',
-    hint: 'Let the ball roll deep on the right flipper or feed left-to-right to clear the Stone Viaduct.',
-    litShot: 'viaduct',
-    startSteamBars: 1,
-    spawn: { x: 5.5, y: 27.5, vx: 0, vy: -72 },
-    goal: { type: 'ramp', target: 'viaduct', count: 2 },
-    timeLimitSec: 35,
-  }),
-  Object.freeze({
-    id: 'cross-trestle-switchback',
-    title: 'CROSS-TRESTLE SWITCHBACK',
-    difficulty: 'Pro',
-    hint: 'Shoot Timber Trestle, catch the right-inlane feed, then immediately climb Stone Viaduct.',
-    litShot: 'trestle',
-    startSteamBars: 2,
-    spawn: { x: 43.1, y: 27.5, vx: 0, vy: -75 },
-    goal: { type: 'cross-ramp', count: 1 },
-    timeLimitSec: 40,
-  }),
-  Object.freeze({
-    id: 'tunnel-orbit-whip',
-    title: 'TUNNEL ORBIT LOOP',
-    difficulty: 'Starter',
-    hint: 'Rip the ball up the far-left Tunnel Orbit from the right flipper to whip the Signal Spinner.',
-    litShot: 'tunnel',
-    startSteamBars: 1,
-    spawn: { x: 43.1, y: 28, vx: 0, vy: -78 },
-    goal: { type: 'shot', target: 'tunnel', count: 2 },
-    timeLimitSec: 35,
-  }),
-  Object.freeze({
-    id: 'gorge-orbit-feed',
-    title: 'GORGE ORBIT SHOT',
-    difficulty: 'Starter',
-    hint: 'Late-flip from the left flipper to send the ball clean up the right Gorge Orbit.',
-    litShot: 'gorge',
-    startSteamBars: 1,
-    spawn: { x: 5.5, y: 28, vx: 0, vy: -78 },
-    goal: { type: 'shot', target: 'gorge', count: 2 },
-    timeLimitSec: 35,
-  }),
-  Object.freeze({
-    id: 'roundhouse-scoop-lock',
-    title: 'ROUNDHOUSE CENTER LOCK',
-    difficulty: 'Intermediate',
-    hint: 'Aim dead-center between the drop bank caps into the Roundhouse scoop to couple a coach.',
-    litShot: 'roundhouse',
-    startSteamBars: 2,
-    spawn: { x: 5.5, y: 27, vx: 0, vy: -70 },
-    goal: { type: 'shot', target: 'roundhouse', count: 2 },
-    timeLimitSec: 40,
-  }),
-  Object.freeze({
-    id: 'plunger-skill-shot',
-    title: 'PLUNGER SKILL SHOT',
-    difficulty: 'Starter',
-    hint: 'Pull Space/Down to ~65% draw and release to drop gently into the flashing top Summit lane.',
-    litShot: 'trestle',
-    startSteamBars: 0,
-    spawn: { x: BALL_START.x, y: BALL_START.y, vx: 0, vy: 0 },
-    goal: { type: 'skill-shot', count: 1 },
-    timeLimitSec: 30,
-  }),
-  Object.freeze({
-    id: 'bridge-save-timing',
-    title: 'BRASS BRIDGE TIMING',
-    difficulty: 'Starter',
-    hint: 'A ball drops straight down the middle! Hit B or E early (0.18s rise) to burn 2 Steam and bounce it back.',
-    litShot: 'roundhouse',
-    startSteamBars: 3,
-    spawn: { x: CX, y: 42, vx: 0, vy: -85 },
-    goal: { type: 'bridge-save', count: 1 },
-    timeLimitSec: 25,
-  }),
-  Object.freeze({
-    id: 'live-catch-trap',
-    title: 'LIVE CATCH & CRADLE',
-    difficulty: 'Pro',
-    hint: 'Hold a flipper fully raised just before a fast ball arrives to absorb its energy into a Live Catch or Cradle.',
-    litShot: 'trestle',
-    startSteamBars: 1,
-    spawn: { x: 18.5, y: 46, vx: 0, vy: -165 },
-    goal: { type: 'control', count: 1 },
-    timeLimitSec: 30,
-  }),
-  Object.freeze({
-    id: 'steam-drop-sweep',
-    title: 'S-T-E-A-M BANK SWEEP',
-    difficulty: 'Intermediate',
-    hint: 'Knock down 3 targets on the center S-T-E-A-M drop bank guarding the Roundhouse.',
-    litShot: 'roundhouse',
-    startSteamBars: 1,
-    spawn: { x: 5.5, y: 27.5, vx: 0, vy: -74 },
-    goal: { type: 'drop-bank-hits', target: 'steam', count: 3 },
-    timeLimitSec: 40,
-  }),
-  Object.freeze({
-    id: 'rail-drop-sweep',
-    title: 'R-A-I-L BANK SWEEP',
-    difficulty: 'Intermediate',
-    hint: 'Backhand or cross-shoot 3 targets on the left R-A-I-L drop bank to supercharge the Spinner.',
-    litShot: 'tunnel',
-    startSteamBars: 1,
-    spawn: { x: 43.1, y: 27.5, vx: 0, vy: -74 },
-    goal: { type: 'drop-bank-hits', target: 'rail', count: 3 },
-    timeLimitSec: 40,
-  }),
-  Object.freeze({
-    id: 'express-upper-flipper',
-    title: 'EXPRESS UPPER FLIPPER',
-    difficulty: 'Pro',
-    hint: 'Use the right button to snap the upper Express flipper (y=68) and drive the ball across to the Trestle or domes.',
-    litShot: 'trestle',
-    startSteamBars: 2,
-    spawn: { x: 43.2, y: 78, vx: -12, vy: -65 },
-    goal: { type: 'bumper-or-ramp', count: 2 },
-    timeLimitSec: 35,
-  }),
+  FOREHAND_TRESTLE_DRILL,
+  BACKHAND_VIADUCT_DRILL,
+  CROSS_TRESTLE_SWITCHBACK_DRILL,
+  TUNNEL_ORBIT_WHIP_DRILL,
+  GORGE_ORBIT_FEED_DRILL,
+  ROUNDHOUSE_SCOOP_LOCK_DRILL,
+  PLUNGER_SKILL_SHOT_DRILL,
+  BRIDGE_SAVE_TIMING_DRILL,
+  LIVE_CATCH_TRAP_DRILL,
+  STEAM_DROP_SWEEP_DRILL,
+  RAIL_DROP_SWEEP_DRILL,
+  EXPRESS_UPPER_FLIPPER_DRILL,
 ]);
+
+const DRILL_EVALUATORS = Object.freeze({
+  'forehand-trestle': evaluateForehandTrestle,
+  'backhand-viaduct': evaluateBackhandViaduct,
+  'cross-trestle-switchback': evaluateCrossTrestleSwitchback,
+  'tunnel-orbit-whip': evaluateTunnelOrbitWhip,
+  'gorge-orbit-feed': evaluateGorgeOrbitFeed,
+  'roundhouse-scoop-lock': evaluateRoundhouseScoopLock,
+  'plunger-skill-shot': evaluatePlungerSkillShot,
+  'bridge-save-timing': evaluateBridgeSaveTiming,
+  'live-catch-trap': evaluateLiveCatchTrap,
+  'steam-drop-sweep': evaluateSteamDropSweep,
+  'rail-drop-sweep': evaluateRailDropSweep,
+  'express-upper-flipper': evaluateExpressUpperFlipper,
+});
+
+/** Evaluate a drill attempt using its dedicated drill grading module. */
+export function evaluatePracticeDrill(drillId, metrics = {}) {
+  const fn = DRILL_EVALUATORS[drillId];
+  return fn ? fn(metrics) : null;
+}
 
 export function createPracticeDrillRunner() {
   const state = {
@@ -151,6 +59,9 @@ export function createPracticeDrillRunner() {
     passed: false,
     failed: false,
     completedIds: new Set(),
+    bestStars: new Map(),
+    lastEvaluation: null,
+    lastControlTech: 'cradle',
   };
 
   function start(drillIdOrIndex) {
@@ -165,6 +76,8 @@ export function createPracticeDrillRunner() {
     state.timeLeft = drill.timeLimitSec;
     state.passed = false;
     state.failed = false;
+    state.lastEvaluation = null;
+    state.lastControlTech = 'cradle';
     return drill;
   }
 
@@ -179,8 +92,10 @@ export function createPracticeDrillRunner() {
     else if (g.type === 'shot' && kind === 'shot' && payload.id === g.target) matched = true;
     else if (g.type === 'skill-shot' && kind === 'skill-shot') matched = true;
     else if (g.type === 'bridge-save' && kind === 'bridge-save') matched = true;
-    else if (g.type === 'control' && (kind === 'live-catch' || kind === 'cradle' || kind === 'drop-catch')) matched = true;
-    else if (g.type === 'drop-bank-hits' && kind === 'drop-target' && payload.bank === g.target) matched = true;
+    else if (g.type === 'control' && (kind === 'live-catch' || kind === 'cradle' || kind === 'drop-catch')) {
+      matched = true;
+      state.lastControlTech = kind;
+    } else if (g.type === 'drop-bank-hits' && kind === 'drop-target' && payload.bank === g.target) matched = true;
     else if (g.type === 'bumper-or-ramp' && (kind === 'bumper' || kind === 'ramp-made')) matched = true;
 
     if (!matched) return { progressed: false, passed: false };
@@ -189,7 +104,18 @@ export function createPracticeDrillRunner() {
     if (state.progress >= g.count) {
       state.passed = true;
       state.completedIds.add(d.id);
-      return { progressed: true, passed: true, drill: d };
+      const evaluation = evaluatePracticeDrill(d.id, {
+        passed: true,
+        timeLeftSec: state.timeLeft,
+        attempts: state.attempts,
+        technique: state.lastControlTech,
+        isSuper: Boolean(payload.super),
+      });
+      state.lastEvaluation = evaluation;
+      if (evaluation && evaluation.stars > (state.bestStars.get(d.id) ?? 0)) {
+        state.bestStars.set(d.id, evaluation.stars);
+      }
+      return { progressed: true, passed: true, drill: d, evaluation };
     }
     return { progressed: true, passed: false, drill: d };
   }
@@ -205,7 +131,12 @@ export function createPracticeDrillRunner() {
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     if (state.timeLeft === 0) {
       state.failed = true;
-      return { failed: true, drill: state.activeDrill };
+      state.lastEvaluation = evaluatePracticeDrill(state.activeDrill.id, {
+        passed: false,
+        timeLeftSec: 0,
+        attempts: state.attempts,
+      });
+      return { failed: true, drill: state.activeDrill, evaluation: state.lastEvaluation };
     }
     return { failed: false };
   }
@@ -216,6 +147,7 @@ export function createPracticeDrillRunner() {
     state.timeLeft = 0;
     state.passed = false;
     state.failed = false;
+    state.lastEvaluation = null;
   }
 
   function snapshot() {
@@ -229,12 +161,17 @@ export function createPracticeDrillRunner() {
       timeLeft: state.timeLeft,
       passed: state.passed,
       failed: state.failed,
+      lastEvaluation: state.lastEvaluation,
       completedCount: state.completedIds.size,
       totalDrills: PRACTICE_DRILLS.length,
       catalog: PRACTICE_DRILLS.map((item) => ({
         id: item.id,
         title: item.title,
         difficulty: item.difficulty,
+        category: item.category,
+        parTimeSec: item.parTimeSec,
+        parScore: item.parScore,
+        stars: state.bestStars.get(item.id) ?? 0,
         completed: state.completedIds.has(item.id),
       })),
     };

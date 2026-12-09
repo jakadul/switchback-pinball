@@ -26,6 +26,24 @@ import { createPracticeDrillRunner } from './twelve-practice-shot-drills.js';
 import { createConductorLeaderboard } from './conductor-leaderboard-and-grades.js';
 import { assemblePhysicsTable } from './table-physics-assembly.js';
 import { createPhysicsEventRouter } from './physics-event-router.js';
+import { createShotAccuracyTracker } from '../telemetry/shot-accuracy-tracker.js';
+import { createFlipperZoneHeatmap } from '../telemetry/flipper-zone-heatmap.js';
+import { createRampVelocityHistogram } from '../telemetry/ramp-velocity-histogram.js';
+import { createCradleControlAnalytics } from '../telemetry/cradle-control-analytics.js';
+import { createDrainForensicsLog } from '../telemetry/drain-forensics-log.js';
+import { createSwitchbackStreakRecorder } from '../telemetry/switchback-streak-recorder.js';
+import { createBallTimelineLedger } from '../telemetry/ball-timeline-ledger.js';
+import { createOperatorAuditAssembler } from '../telemetry/operator-audit-summary.js';
+import { createBallSpinAndRailCurveTracker } from '../mechanics/ball-spin-and-rail-curve.js';
+import { createSolenoidCoilSnapProfiler } from '../mechanics/solenoid-coil-snap-profile.js';
+import { createRubberElasticityController } from '../mechanics/rubber-elasticity-tuning.js';
+import { createCrossingRampDiverterGate } from '../mechanics/crossing-ramp-diverter-gate.js';
+import { createUpperFlipperExpressAnalyzer } from '../mechanics/upper-flipper-express-timing.js';
+import { createBallSearchRecovery } from '../mechanics/ball-search-recovery.js';
+import { createOperatorPresetController } from '../mechanics/operator-rule-presets.js';
+import { createAttractLightshowSequencer } from '../mechanics/attract-lightshow-sequencer.js';
+import { createCalloutPriorityQueue } from '../mechanics/callout-priority-queue.js';
+import { createCabinetTiltDamper } from '../mechanics/cabinet-tilt-damper.js';
 
 export const GAME_PHASES = Object.freeze([
   'attract', 'ready', 'playing', 'multiball', 'wizard', 'end-of-ball', 'game-over', 'drill-mode',
@@ -60,6 +78,30 @@ export function createGameRules(layoutInput = null, options = {}) {
   const challenges = createChallengeTracker(leaderboard.snapshot().completedChallenges);
   const drills = createPracticeDrillRunner();
 
+  const telemetryTrackers = {
+    accuracy: createShotAccuracyTracker(),
+    heatmap: createFlipperZoneHeatmap(),
+    ramps: createRampVelocityHistogram(),
+    control: createCradleControlAnalytics(),
+    drains: createDrainForensicsLog(),
+    streaks: createSwitchbackStreakRecorder(),
+    timeline: createBallTimelineLedger(),
+  };
+  const telemetryAudit = createOperatorAuditAssembler(telemetryTrackers);
+
+  const mechanics = {
+    ballSpin: createBallSpinAndRailCurveTracker(),
+    solenoids: createSolenoidCoilSnapProfiler(),
+    rubber: createRubberElasticityController('factory-silicone'),
+    crossingGate: createCrossingRampDiverterGate(),
+    upperExpress: createUpperFlipperExpressAnalyzer(),
+    ballSearch: createBallSearchRecovery(),
+    operatorPresets: createOperatorPresetController(options.preset ?? 'standard'),
+    attractShow: createAttractLightshowSequencer(),
+    calloutQueue: createCalloutPriorityQueue(),
+    tiltDamper: createCabinetTiltDamper(),
+  };
+
   const listeners = new Set();
   const recentCallouts = [];
   let rng = mulberry32(options.seed ?? 1);
@@ -88,6 +130,7 @@ export function createGameRules(layoutInput = null, options = {}) {
 
   function addCallout(out, code, title, subtitle = '', points = 0) {
     const item = { code, title, subtitle, points, time: match.elapsed };
+    mechanics.calloutQueue.enqueue(item);
     recentCallouts.unshift(item);
     if (recentCallouts.length > 6) recentCallouts.pop();
     emit(out, { type: 'callout', ...item });
@@ -166,7 +209,9 @@ export function createGameRules(layoutInput = null, options = {}) {
     const startRes = multiball.start(physics.activeBalls().length);
     if (!startRes.started) return;
     match.phase = 'multiball';
-    ballSaveTilt.armBallSave(startRes.ballSaveSec);
+    const mbGrace = mechanics.operatorPresets.current().multiballBallSaveSec ?? startRes.ballSaveSec;
+    ballSaveTilt.armBallSave(mbGrace);
+    mechanics.crossingGate.setMode({ multiball: true, wizard: false });
     spawnAutoMultiballExtra(startRes.ballsToSpawn, startRes.staggerSec);
     addCallout(out, 'multiball-start', '3-BALL EXPRESS MULTIBALL!', 'ALL SIGNALS GREEN — SHOOT RAMPS FOR JACKPOT');
     emit(out, { type: 'multiball-start', ballsToSpawn: startRes.ballsToSpawn });
@@ -181,7 +226,8 @@ export function createGameRules(layoutInput = null, options = {}) {
     if (!startRes.started) return;
     match.phase = 'wizard';
     steam.setFloorBars(startRes.minSteamFloorBars);
-    ballSaveTilt.armBallSave(BALL_SAVE_TUNING.multiballGraceSec);
+    ballSaveTilt.armBallSave(mechanics.operatorPresets.current().multiballBallSaveSec ?? BALL_SAVE_TUNING.multiballGraceSec);
+    mechanics.crossingGate.setMode({ multiball: true, wizard: true });
     spawnAutoMultiballExtra(startRes.ballsToSpawn, 0.55);
     addCallout(out, 'wizard-start', 'SUMMIT EXPRESS WIZARD MODE!', 'ALL SHOTS GOLD · 3× STEAM FLOOR');
     emit(out, { type: 'wizard-start', durationSec: startRes.durationSec });
@@ -201,15 +247,19 @@ export function createGameRules(layoutInput = null, options = {}) {
     control.resetForNewBall();
     spinner.resetForNewBall();
     routes.resetForNewBall();
+    mechanics.tiltDamper.resetForNewBall();
+    mechanics.ballSearch.reset();
+    mechanics.crossingGate.setMode({ multiball: false, wizard: false });
     match.ballEnteredPlay = false;
     match.rampsThisBall = 0;
     match.peakSteamThisBall = 1;
     match.phase = 'ready';
     syncHeadlampFlags();
+    telemetryTrackers.timeline.beginBall(match.ballNumber, match.elapsed, match.score);
     emit(out, { type: 'ball-start', ballNumber: match.ballNumber, ballsPerMatch: match.ballsPerMatch });
   }
 
-  function handleDrain(out) {
+  function handleDrain(out, drainEvent = null) {
     if (match.phase === 'drill-mode') {
       const drill = drills.snapshot().drill;
       if (drill && drills.onDrillDrain()) {
@@ -224,7 +274,20 @@ export function createGameRules(layoutInput = null, options = {}) {
     }
 
     const inMbOrWiz = multiball.snapshot().active || wizard.snapshot().active;
+    const drainBall = drainEvent?.ballId ? physics.findBall(drainEvent.ballId) : null;
     if (ballSaveTilt.consumeBallSaveIfActive({ inMultiball: inMbOrWiz })) {
+      telemetryTrackers.drains.recordDrain({
+        ballNumber: match.ballNumber,
+        x: drainEvent?.x ?? drainBall?.x ?? TABLE.centerX,
+        speed: drainEvent?.speed ?? 0,
+        elapsedSec: match.elapsed,
+        steamBars: steam.snapshot().bars,
+        bridgeActive: bridgeSave.snapshot().active,
+        kickbackLit: kickback.snapshot().lit,
+        tilted: ballSaveTilt.snapshot().tilted,
+        ballSaved: true,
+        lastContact: drainBall?.lastContact ?? '',
+      });
       const saved = physics.spawnBall(physics.layout.BALL_START.x, physics.layout.BALL_START.y, 0, 0);
       saved.frozen = true;
       physics.plunger.autoLaunch(saved, 0.35);
@@ -232,6 +295,19 @@ export function createGameRules(layoutInput = null, options = {}) {
       emit(out, { type: 'ball-save' });
       return;
     }
+
+    telemetryTrackers.drains.recordDrain({
+      ballNumber: match.ballNumber,
+      x: drainEvent?.x ?? drainBall?.x ?? TABLE.centerX,
+      speed: drainEvent?.speed ?? 0,
+      elapsedSec: match.elapsed,
+      steamBars: steam.snapshot().bars,
+      bridgeActive: bridgeSave.snapshot().active,
+      kickbackLit: kickback.snapshot().lit,
+      tilted: ballSaveTilt.snapshot().tilted,
+      ballSaved: false,
+      lastContact: drainBall?.lastContact ?? '',
+    });
 
     const remaining = physics.activeBalls().length;
     const queued = physics.plunger.state.autoQueue.length;
@@ -269,11 +345,14 @@ export function createGameRules(layoutInput = null, options = {}) {
   const { processPhysicsEvent } = createPhysicsEventRouter({
     physics, match, headlamp, steam, bridgeSave, kickback, roundhouse, ballSaveTilt,
     dropBanks, topLanes, skillCombo, control, spinner, routes, multiball, wizard, drills,
+    telemetry: telemetryTrackers,
+    mechanics,
     emit, addCallout, addScore, syncHeadlampFlags, spawnAutoMultiballExtra,
     triggerMultiballStart, triggerWizardStart, handleDrain,
   });
 
   function finishBallAfterTally(out) {
+    telemetryTrackers.timeline.closeBall(match.elapsed, match.score);
     if (match.ballNumber >= match.ballsPerMatch) {
       match.phase = 'game-over';
       match.lastMatchResult = leaderboard.recordMatch({
@@ -286,6 +365,11 @@ export function createGameRules(layoutInput = null, options = {}) {
         completedChallenges: challenges.snapshot().completedIds,
         completedDrills: drills.snapshot().catalog.filter((d) => d.completed).map((d) => d.id),
       });
+      telemetryTrackers.timeline.recordEvent('game-over', `FINAL · GRADE ${match.lastMatchResult.grade}`, {
+        ballNumber: match.ballNumber,
+        elapsedSec: match.elapsed,
+        totalScore: match.score,
+      });
       emit(out, { type: 'game-over', score: match.score, result: match.lastMatchResult });
     } else {
       match.ballNumber += 1;
@@ -293,10 +377,11 @@ export function createGameRules(layoutInput = null, options = {}) {
     }
   }
 
-  function startMatch({ ballsPerMatch = 3, seed = 1 } = {}) {
+  function startMatch({ ballsPerMatch = null, seed = 1 } = {}) {
     const out = [];
+    const preset = mechanics.operatorPresets.current();
     rng = mulberry32(seed);
-    match.ballsPerMatch = ballsPerMatch;
+    match.ballsPerMatch = ballsPerMatch ?? preset.ballsPerMatch ?? 3;
     match.ballNumber = 1;
     match.score = 0;
     match.tick = 0;
@@ -310,7 +395,10 @@ export function createGameRules(layoutInput = null, options = {}) {
     roundhouse.resetAll(); ballSaveTilt.resetAll(); dropBanks.resetAll();
     topLanes.resetAll(); skillCombo.resetAll(); control.resetAll(); spinner.resetAll();
     bonusTally.reset(); routes.resetAll(); multiball.resetAll(); wizard.resetAll();
-    challenges.resetMatchHistory(); drills.stop();
+    challenges.resetMatchHistory(); drills.stop(); telemetryAudit.resetAll();
+    mechanics.ballSpin.reset(); mechanics.solenoids.reset(); mechanics.rubber.resetStats();
+    mechanics.crossingGate.reset(); mechanics.upperExpress.reset(); mechanics.ballSearch.reset();
+    mechanics.calloutQueue.reset(); mechanics.tiltDamper.resetAll();
 
     serveBall(out);
     return out;
@@ -352,6 +440,7 @@ export function createGameRules(layoutInput = null, options = {}) {
 
     if (match.phase === 'attract') {
       match.attractClock += dt;
+      mechanics.attractShow.update(dt, { isAttract: true });
       if (Math.floor(match.attractClock / 2.2) !== Math.floor((match.attractClock - dt) / 2.2)) {
         const shots = physics.layout.SHOTS;
         headlamp.pointAt(shots[Math.floor(match.attractClock / 2.2) % shots.length].id, { countTurn: false });
@@ -386,10 +475,38 @@ export function createGameRules(layoutInput = null, options = {}) {
     steam.update(dt, { activePlay });
     bridgeSave.update(dt);
     kickback.update(dt);
-    for (const name of dropBanks.update(dt)) emit(out, { type: 'drop-bank-reset', bank: name });
+    for (const name of dropBanks.update(dt)) {
+      mechanics.solenoids.fire('drop-bank-reset');
+      emit(out, { type: 'drop-bank-reset', bank: name });
+    }
     topLanes.update(dt);
     skillCombo.update(dt);
     control.update(dt, physics.flippers.flippers, physics.balls);
+    mechanics.ballSpin.update(dt, physics.balls);
+    mechanics.solenoids.update(dt);
+    mechanics.crossingGate.update(dt);
+    mechanics.upperExpress.update(physics.balls);
+    mechanics.calloutQueue.update(dt);
+    mechanics.attractShow.update(dt, { isAttract: false });
+    const anyFlipperHeld = physics.flippers.flippers.some((f) => f.pressed);
+    const searchRes = mechanics.ballSearch.update(dt, {
+      balls: physics.balls,
+      flippersHeld: anyFlipperHeld,
+      activePlay,
+    });
+    if (searchRes.triggered && searchRes.stage) {
+      mechanics.solenoids.fire(searchRes.stage.coil);
+      emit(out, { type: 'ball-search', stage: searchRes.stage, freedBallId: searchRes.freedBallId });
+    }
+    const ctrlSnap = control.snapshot();
+    telemetryTrackers.control.update(dt, {
+      activePlay,
+      isCradled: Boolean(ctrlSnap.cradlingSide || ctrlSnap.cradling),
+    });
+    telemetryTrackers.streaks.update(dt, {
+      activePlay,
+      steamMultiplier: steam.multiplier(),
+    });
 
     const spinRes = spinner.update(dt, steam.multiplier());
     if (spinRes.clicks > 0) {
@@ -399,6 +516,7 @@ export function createGameRules(layoutInput = null, options = {}) {
     }
 
     const tiltUpdate = ballSaveTilt.update(dt, { ballInPlay: match.ballEnteredPlay });
+    mechanics.tiltDamper.update(dt, ballSaveTilt.snapshot());
     if (tiltUpdate.warning) {
       addCallout(out, 'tilt-warning', 'DANGER — TILT WARNING', `${ballSaveTilt.snapshot().warnings}/2`);
       emit(out, { type: 'tilt-warning', warnings: tiltUpdate.warnings });
@@ -474,8 +592,14 @@ export function createGameRules(layoutInput = null, options = {}) {
     control.onFlipperButton(side, pressed);
     if (pressed && !wasPressed) {
       topLanes.rotate(side);
+      mechanics.solenoids.fire(side === 'left' ? 'flipper-left' : 'flipper-right', { hold: true });
+      if (side === 'right') mechanics.solenoids.fire('flipper-express', { hold: true });
+      telemetryTrackers.control.recordFlipPress(side, match.elapsed);
+      telemetryTrackers.accuracy.recordFlipperStrike(match.elapsed, headlamp.snapshot().litShotId);
       emit(out, { type: 'flipper-press', side });
     } else if (!pressed && wasPressed) {
+      mechanics.solenoids.release(side === 'left' ? 'flipper-left' : 'flipper-right');
+      if (side === 'right') mechanics.solenoids.release('flipper-express');
       emit(out, { type: 'flipper-release', side });
     }
     return out;
@@ -505,6 +629,8 @@ export function createGameRules(layoutInput = null, options = {}) {
     const playable = match.phase === 'playing' || match.phase === 'multiball' || match.phase === 'wizard' || match.phase === 'drill-mode';
     const res = bridgeSave.trigger({ playing: playable, tilted: ballSaveTilt.snapshot().tilted });
     if (res.ok) {
+      mechanics.solenoids.fire('bridge-actuator', { hold: true });
+      telemetryTrackers.streaks.recordSteamBurn();
       addCallout(out, 'bridge-raise', 'BRASS BRIDGE RAISED (8s)', `STEAM ${res.beforeMultiplier}× → ${res.afterMultiplier}×`);
       emit(out, { type: 'bridge-raise', ...res });
     } else {
@@ -516,7 +642,10 @@ export function createGameRules(layoutInput = null, options = {}) {
   function nudge(dx, dy, strength = 1) {
     const out = [];
     const res = ballSaveTilt.applyNudge(dx, dy, physics.balls, { strength });
-    if (res.ok) emit(out, { type: 'nudge', ...res });
+    if (res.ok) {
+      mechanics.tiltDamper.recordNudge();
+      emit(out, { type: 'nudge', ...res });
+    }
     if (res.warning) {
       addCallout(out, 'tilt-warning', 'DANGER — TILT WARNING', `${res.warnings}/2`);
       emit(out, { type: 'tilt-warning', warnings: res.warnings });
@@ -569,7 +698,42 @@ export function createGameRules(layoutInput = null, options = {}) {
       leaderboard: leaderboard.snapshot(match.score),
       lastMatchResult: match.lastMatchResult,
       callouts: recentCallouts.slice(0, 4),
+      telemetry: telemetryAudit.buildAudit({
+        score: match.score,
+        elapsedSec: match.elapsed,
+        routesCompleted: routes.snapshot().completedCount,
+        peakSteam: steam.snapshot().peakMultiplier,
+        controlSkills: control.snapshot().totalSkills,
+        multiballs: roundhouse.snapshot().multiballsStarted,
+        wizardRuns: wizard.snapshot().completedCount,
+      }),
+      mechanics: {
+        ballSpin: mechanics.ballSpin.snapshot(primaryBall?.id ?? null),
+        solenoids: mechanics.solenoids.snapshot(),
+        rubber: mechanics.rubber.snapshot(),
+        crossingGate: mechanics.crossingGate.snapshot(),
+        upperExpress: mechanics.upperExpress.snapshot(),
+        ballSearch: mechanics.ballSearch.snapshot(),
+        operatorPresets: mechanics.operatorPresets.snapshot(),
+        attractShow: mechanics.attractShow.snapshot(),
+        calloutQueue: mechanics.calloutQueue.snapshot(),
+        tiltDamper: mechanics.tiltDamper.snapshot(),
+      },
     };
+  }
+
+  function setOperatorPreset(presetId) {
+    const preset = mechanics.operatorPresets.setPreset(presetId);
+    if (!preset) return null;
+    mechanics.rubber.setProfile(preset.rubberProfile);
+    if (match.phase === 'attract' || match.phase === 'game-over') {
+      match.ballsPerMatch = preset.ballsPerMatch;
+    }
+    return preset;
+  }
+
+  function setRubberProfile(profileId) {
+    return mechanics.rubber.setProfile(profileId);
   }
 
   return {
@@ -584,6 +748,9 @@ export function createGameRules(layoutInput = null, options = {}) {
     launchPlunger,
     burnSteamBridge,
     nudge,
+    setOperatorPreset,
+    setRubberProfile,
+    setPlayerInitials: (initials) => leaderboard.updateInitials(initials, match.score),
     setPaused: (p) => { match.paused = Boolean(p); },
     togglePause: () => { match.paused = !match.paused; return match.paused; },
     onEvent: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },

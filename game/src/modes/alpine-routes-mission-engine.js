@@ -2,10 +2,19 @@
 // Routes start automatically when entering the Roundhouse scoop or hitting the first lit ramp,
 // advance step-by-step on matching shots/banks/lanes, pay hurry-up time bonuses on completion,
 // and unlock Summit Wizard Mode once all 6 lines are stamped on the conductor's manifest.
-import { ALPINE_ROUTES, getRouteById, routeStepTargets } from './route-catalog-six-lines.js';
+import {
+  ALPINE_ROUTES,
+  getRouteById,
+  getRouteProgressProfile,
+  evaluateRouteStagePayout,
+  routeStepTargets,
+} from './route-catalog-six-lines.js';
+import { createAlpineDispatchTelegraph } from '../routes/alpine-dispatch-telegraph.js';
+import { WIZARD_FINALE_STAGES } from '../routes/summit-wizard-finale-stages.js';
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
 
 export function createAlpineRoutesEngine() {
+  const telegraph = createAlpineDispatchTelegraph();
   const state = {
     activeRouteId: null,
     stepIndex: 0,
@@ -36,6 +45,7 @@ export function createAlpineRoutesEngine() {
     state.stepIndex = 0;
     state.timeLeft = route.durationSec;
     state.nextSelectIndex = (route.index + 1) % ALPINE_ROUTES.length;
+    telegraph.onRouteDeparted(route);
     return route;
   }
 
@@ -58,6 +68,7 @@ export function createAlpineRoutesEngine() {
     if (!step) return null;
 
     if (steamMultiplier < route.minSteam) {
+      telegraph.onSteamBlocked(route, steamMultiplier);
       return {
         advanced: false,
         completed: false,
@@ -75,16 +86,22 @@ export function createAlpineRoutesEngine() {
 
     if (!matched) return null;
 
+    const prevStepIdx = state.stepIndex;
+    const payout = evaluateRouteStagePayout(route.id, prevStepIdx, {
+      timeLeftSec: state.timeLeft,
+      steamMultiplier,
+    });
     state.stepIndex += 1;
-    const stepPoints = scaleBySteam(SCORE_VALUES.routeStepHit, steamMultiplier);
+    const stepPoints = payout?.stepPoints ?? scaleBySteam(SCORE_VALUES.routeStepHit, steamMultiplier);
 
     if (state.stepIndex >= route.steps.length) {
-      const timeBonus = Math.round(state.timeLeft) * SCORE_VALUES.routeTimeBonusPerSec;
-      const completePoints = scaleBySteam(route.completionBonus, steamMultiplier) + timeBonus;
+      const timeBonus = payout?.timeBonus ?? Math.round(state.timeLeft) * SCORE_VALUES.routeTimeBonusPerSec;
+      const completePoints = (payout?.completionPoints ?? scaleBySteam(route.completionBonus, steamMultiplier)) + timeBonus;
       state.completedIds.add(route.id);
       state.failedIds.delete(route.id);
       state.completedThisBall += 1;
-      state.lastCompleted = { id: route.id, name: route.name, totalPoints: stepPoints + completePoints };
+      state.lastCompleted = { id: route.id, name: route.name, totalPoints: stepPoints + completePoints, madePar: Boolean(payout?.madePar) };
+      telegraph.onRouteCompleted(route, stepPoints + completePoints, state.completedIds.size, ALPINE_ROUTES.length);
       state.activeRouteId = null;
       state.stepIndex = 0;
       state.timeLeft = 0;
@@ -100,7 +117,8 @@ export function createAlpineRoutesEngine() {
     }
 
     // Small time extension on step progress keeps momentum rewarding
-    state.timeLeft = Math.min(route.durationSec, state.timeLeft + 6);
+    state.timeLeft = Math.min(route.durationSec, state.timeLeft + (payout?.timeExtensionSec ?? 6));
+    telegraph.onStageCheckpoint(route, state.stepIndex, route.steps[state.stepIndex]);
     return {
       advanced: true,
       completed: false,
@@ -118,9 +136,15 @@ export function createAlpineRoutesEngine() {
   function update(dt) {
     if (!state.activeRouteId || state.timerPaused) return { expired: false, route: null };
     state.timeLeft = Math.max(0, state.timeLeft - dt);
+    const route = activeRoute();
+    if (state.timeLeft > 0 && state.timeLeft <= 10 && route) {
+      telegraph.onLowTimeAdvisory(route, state.timeLeft);
+    }
     if (state.timeLeft === 0) {
-      const route = activeRoute();
-      if (route) state.failedIds.add(route.id);
+      if (route) {
+        state.failedIds.add(route.id);
+        telegraph.onRouteExpired(route);
+      }
       state.activeRouteId = null;
       state.stepIndex = 0;
       return { expired: true, route };
@@ -143,11 +167,13 @@ export function createAlpineRoutesEngine() {
     state.failedIds.clear();
     state.nextSelectIndex = 0;
     state.lastCompleted = null;
+    telegraph.reset();
   }
 
   function snapshot() {
     const route = activeRoute();
     const step = currentStep();
+    const profile = route ? getRouteProgressProfile(route.id, state.stepIndex, state.timeLeft) : null;
     return {
       active: route !== null,
       activeRoute: route
@@ -156,6 +182,8 @@ export function createAlpineRoutesEngine() {
             name: route.name,
             elevation: route.elevation,
             brief: route.brief,
+            narrative: route.narrative,
+            telegraphCode: route.telegraphCode,
             minSteam: route.minSteam,
             stepIndex: state.stepIndex,
             totalSteps: route.steps.length,
@@ -163,16 +191,20 @@ export function createAlpineRoutesEngine() {
             timeLeft: state.timeLeft,
             durationSec: route.durationSec,
             targets: routeStepTargets(step),
+            profile,
           }
         : null,
       completedCount: state.completedIds.size,
       totalRoutes: ALPINE_ROUTES.length,
       completedThisBall: state.completedThisBall,
       allCompleted: state.completedIds.size >= ALPINE_ROUTES.length,
+      wizardFinaleStages: WIZARD_FINALE_STAGES.length,
+      telegraph: telegraph.snapshot(),
       manifest: ALPINE_ROUTES.map((r) => ({
         id: r.id,
         name: r.name,
         elevation: r.elevation,
+        telegraphCode: r.telegraphCode,
         completed: state.completedIds.has(r.id),
         active: state.activeRouteId === r.id,
       })),

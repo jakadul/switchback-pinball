@@ -3,7 +3,12 @@
 // with breathy bandpass steam air rush and natural pressure-drop pitch bend. Used for lit
 // Switchbacks, 3-Ball Express Multiball departure, Ramp Jackpots and Summit Wizard fanfare.
 
+import { createTurntableGearMotorHum } from './turntable-gear-motor-hum.js';
+import { createWizardFanfareBrass } from './wizard-fanfare-brass.js';
+
 export function createSteamWhistleSynth(bus) {
+  const gearMotor = createTurntableGearMotorHum(bus);
+  const wizardBrass = createWizardFanfareBrass(bus);
   function playPipeChord(freqs, { duration = 0.48, level = 0.2, glide = 0.97, breath = 0.12, delay = 0 } = {}) {
     const nodes = bus.getNodes();
     if (!nodes) return;
@@ -71,6 +76,7 @@ export function createSteamWhistleSynth(bus) {
 
   /** Crisp single-note alpine whistle toot that climbs gently with current Steam multiplier (1x..6x). */
   function playSwitchbackWhistle(steamMultiplier = 1) {
+    gearMotor.playTurntableSweep({ steamMultiplier, level: 0.12 });
     const scale = Math.pow(2, (Math.min(6, Math.max(1, steamMultiplier)) - 1) * 1.5 / 12);
     playPipeChord([440 * scale, 554.37 * scale, 659.25 * scale], {
       duration: 0.34,
@@ -96,6 +102,7 @@ export function createSteamWhistleSynth(bus) {
 
   /** Ascending Summit Wizard Mode brass locomotive fanfare. */
   function playWizardFanfare() {
+    wizardBrass.playSummitBrassFanfare({ level: 0.16 });
     playPipeChord([392.0, 493.88, 587.33], { duration: 0.25, level: 0.2, delay: 0 });
     playPipeChord([440.0, 554.37, 659.25], { duration: 0.25, level: 0.22, delay: 0.24 });
     playPipeChord([523.25, 659.25, 783.99, 1046.5], { duration: 0.85, level: 0.28, delay: 0.48, glide: 1.005 });
@@ -106,5 +113,6 @@ export function createSteamWhistleSynth(bus) {
     playMultiballDeparture,
     playJackpotBlast,
     playWizardFanfare,
+    playTurntableSweep: gearMotor.playTurntableSweep,
   };
 }

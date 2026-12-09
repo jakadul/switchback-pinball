@@ -60,6 +60,9 @@ import { createEndScreens } from './screens/end-of-ball-and-gameover.js';
 import { createDrillDrawer } from './screens/drill-and-challenge-drawer.js';
 import { createGameRules } from './modes/match-state-machine.js';
 import { stageShot } from './boot/shot-stager.js';
+import { createOperatorPresetsModal } from './screens/operator-presets-modal.js';
+import { createShotTelemetryInspector } from './screens/shot-telemetry-inspector.js';
+import { createRulesAlmanacOverlay } from './screens/rules-almanac-overlay.js';
 
 const MAX_FRAME = 0.1;
 const params = new URLSearchParams(window.location.search);
@@ -171,7 +174,30 @@ function runGame(view, hud, screensHost, statusEl) {
     drills: () => { menu.hide(); drawer.show('drills'); },
     challenges: () => { menu.hide(); drawer.show('challenges'); },
   });
-  const ends = createEndScreens(screensHost, play);
+  const ends = createEndScreens(screensHost, play, {
+    enableInitials: true,
+    onSaveInitials: (tag) => {
+      rules.setPlayerInitials(tag);
+      latest = rules.getSnapshot();
+    },
+  });
+  const syncOverlayPause = () => {
+    const anyModal = operatorModal.visible || telemetryInspector.visible || rulesAlmanac.visible;
+    rules.setPaused(anyModal);
+  };
+  const operatorModal = createOperatorPresetsModal(screensHost, {
+    onSelectPreset: (id) => {
+      rules.setOperatorPreset(id);
+      latest = rules.getSnapshot();
+    },
+    onSelectRubber: (id) => {
+      rules.setRubberProfile(id);
+      latest = rules.getSnapshot();
+    },
+    onClose: syncOverlayPause,
+  });
+  const telemetryInspector = createShotTelemetryInspector(screensHost, { onClose: syncOverlayPause });
+  const rulesAlmanac = createRulesAlmanacOverlay(screensHost, { onClose: syncOverlayPause });
   menu.show();
   const controls = createPlayfieldControls({
     onFirstGesture: () => sound.unlock(),
@@ -183,7 +209,19 @@ function runGame(view, hud, screensHost, statusEl) {
   controls.attach(window, view.stage.renderer.domElement);
   window.addEventListener('keydown', (e) => {
     sound.unlock();
-    if (menu.handleKey(e.code) || drawer.handleKey(e.code) || ends.handleKey(e.code)) e.preventDefault();
+    if (operatorModal.handleKey(e.code)) {
+      if (operatorModal.visible) { telemetryInspector.hide(); rulesAlmanac.hide(); }
+      syncOverlayPause();
+      e.preventDefault();
+    } else if (telemetryInspector.handleKey(e.code)) {
+      if (telemetryInspector.visible) { operatorModal.hide(); rulesAlmanac.hide(); }
+      syncOverlayPause();
+      e.preventDefault();
+    } else if (rulesAlmanac.handleKey(e.code)) {
+      if (rulesAlmanac.visible) { operatorModal.hide(); telemetryInspector.hide(); }
+      syncOverlayPause();
+      e.preventDefault();
+    } else if (menu.handleKey(e.code) || drawer.handleKey(e.code) || ends.handleKey(e.code)) e.preventDefault();
     else if (e.code === 'KeyP') rules.togglePause();
     else if (e.code === 'KeyM') sound.toggleMute();
   });
@@ -207,6 +245,8 @@ function runGame(view, hud, screensHost, statusEl) {
     updateHud(hud, latest, null);
     ends.update(latest);
     drawer.update(latest);
+    operatorModal.update(latest);
+    telemetryInspector.update(latest);
     sound.frame(latest);
   };
   requestAnimationFrame(frame);

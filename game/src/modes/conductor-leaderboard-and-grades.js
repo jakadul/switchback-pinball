@@ -3,16 +3,16 @@
 // scores and completed challenges safely in browser storage, and degrades gracefully to in-memory
 // storage when running in headless/Node environments or restricted sandboxes.
 
-const STORAGE_KEY = 'switchback_pinball_conductor_v1';
+const STORAGE_KEY = 'switchback_pinball_conductor_v2';
 
 export const CONDUCTOR_BENCHMARKS = Object.freeze([
-  Object.freeze({ rank: 1, title: 'GRAND ALPINE CONDUCTOR', initials: 'SWR', score: 2_500_000, grade: 'S' }),
-  Object.freeze({ rank: 2, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 1_500_000, grade: 'S' }),
-  Object.freeze({ rank: 3, title: 'VIADUCT MASTER', initials: 'VDT', score: 900_000, grade: 'A' }),
-  Object.freeze({ rank: 4, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 500_000, grade: 'A' }),
-  Object.freeze({ rank: 5, title: 'ROUNDHOUSE DISPATCHER', initials: 'RND', score: 250_000, grade: 'B' }),
-  Object.freeze({ rank: 6, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 100_000, grade: 'B' }),
-  Object.freeze({ rank: 7, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 40_000, grade: 'C' }),
+  Object.freeze({ rank: 1, title: 'GRAND ALPINE CONDUCTOR', initials: 'SWR', score: 5_000_000, grade: 'S' }),
+  Object.freeze({ rank: 2, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 3_800_000, grade: 'S' }),
+  Object.freeze({ rank: 3, title: 'VIADUCT MASTER', initials: 'VDT', score: 2_500_000, grade: 'A' }),
+  Object.freeze({ rank: 4, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 1_500_000, grade: 'A' }),
+  Object.freeze({ rank: 5, title: 'GORGE DISPATCHER', initials: 'GRG', score: 750_000, grade: 'B' }),
+  Object.freeze({ rank: 6, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 350_000, grade: 'B' }),
+  Object.freeze({ rank: 7, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 120_000, grade: 'C' }),
 ]);
 
 /** Compute post-match Grade (S / A / B / C) from score plus skill & objective mastery. */
@@ -25,20 +25,20 @@ export function computeConductorGrade({
   wizardRuns = 0,
 } = {}) {
   const masteryPoints =
-    score / 12_000 +
+    score / 32_000 +
     routesCompleted * 18 +
     Math.max(0, peakSteam - 1) * 8 +
     controlSkills * 6 +
     multiballs * 20 +
-    wizardRuns * 45;
+    wizardRuns * 50;
 
-  if (score >= 1_200_000 || wizardRuns >= 1 || masteryPoints >= 140) {
+  if (score >= 3_800_000 || wizardRuns >= 1 || masteryPoints >= 210) {
     return { grade: 'S', title: 'GRAND ALPINE CONDUCTOR', masteryPoints: Math.round(masteryPoints) };
   }
-  if (score >= 450_000 || routesCompleted >= 2 || masteryPoints >= 75) {
+  if (score >= 1_500_000 || routesCompleted >= 3 || masteryPoints >= 105) {
     return { grade: 'A', title: 'EXPRESS ENGINEER', masteryPoints: Math.round(masteryPoints) };
   }
-  if (score >= 120_000 || multiballs >= 1 || masteryPoints >= 30) {
+  if (score >= 500_000 || multiballs >= 1 || masteryPoints >= 45) {
     return { grade: 'B', title: 'SWITCHYARD DISPATCHER', masteryPoints: Math.round(masteryPoints) };
   }
   return { grade: 'C', title: 'YARD APPRENTICE', masteryPoints: Math.round(masteryPoints) };
@@ -149,12 +149,37 @@ export function createConductorLeaderboard() {
     return higher[higher.length - 1];
   }
 
+  /** Whether `score` earns a Top 5 berth on the current Conductor Leaderboard. */
+  function qualifiesForTopFive(score) {
+    const topFive = state.entries.slice(0, 5);
+    if (topFive.length < 5) return score > 0;
+    return score >= topFive[topFive.length - 1].score;
+  }
+
+  /** Update the 3-letter arcade initials on the player's matching leaderboard entry. */
+  function updateInitials(initials, score = null) {
+    const tag = String(initials || 'YOU')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 3)
+      .padEnd(3, 'A');
+    const target = state.entries.find((e) => e.isPlayer && (score === null || e.score === score));
+    if (!target) return null;
+    target.initials = tag;
+    save();
+    return { ...target };
+  }
+
   function snapshot(currentScore = 0) {
+    const nextTarget = nextBenchmarkAbove(currentScore);
+    const progressToNext = nextTarget ? Math.min(1, Math.max(0, currentScore / nextTarget.score)) : 1;
     return {
       entries: state.entries,
       bestScore: state.bestScore,
       gamesPlayed: state.gamesPlayed,
-      nextTarget: nextBenchmarkAbove(currentScore),
+      nextTarget,
+      progressToNext,
+      qualifiesTopFive: qualifiesForTopFive(currentScore),
       completedChallenges: [...state.completedChallenges],
       completedDrills: [...state.completedDrills],
     };
@@ -163,6 +188,8 @@ export function createConductorLeaderboard() {
   return {
     recordMatch,
     nextBenchmarkAbove,
+    qualifiesForTopFive,
+    updateInitials,
     snapshot,
   };
 }

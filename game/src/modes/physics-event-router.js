@@ -26,6 +26,8 @@ export function createPhysicsEventRouter(ctx) {
     multiball,
     wizard,
     drills,
+    telemetry,
+    mechanics,
     emit,
     addCallout,
     addScore,
@@ -52,6 +54,12 @@ export function createPhysicsEventRouter(ctx) {
     if (rt.steamReward) steam.addSteam(rt.steamReward);
     if (rt.completed) {
       addCallout(out, 'route-complete', `ROUTE COMPLETE: ${rt.route.name}`, `+${rt.timeBonus.toLocaleString()} TIME BONUS`, rt.points);
+      telemetry?.timeline.recordEvent('route-complete', `ROUTE: ${rt.route.name}`, {
+        ballNumber: match.ballNumber,
+        elapsedSec: match.elapsed,
+        scoreDelta: rt.points,
+        totalScore: match.score,
+      });
       emit(out, { type: 'route-complete', route: rt.route, points: rt.points });
       if (wizard.checkQualification({ routesCompleted: routes.snapshot().completedCount, multiballsStarted: roundhouse.snapshot().multiballsStarted })) {
         addCallout(out, 'wizard-ready', 'SUMMIT WIZARD QUALIFIED!', 'SHOOT ROUNDHOUSE');
@@ -68,6 +76,7 @@ export function createPhysicsEventRouter(ctx) {
     if (res.wasLit) match.litShotsTotal += 1;
 
     if (res.turntableTurned) {
+      telemetry?.streaks.recordTurntableTurn();
       emit(out, { type: 'turntable-turn', from: shotId, to: res.newLitShot, angle: res.targetAngle });
     }
 
@@ -97,7 +106,9 @@ export function createPhysicsEventRouter(ctx) {
           ? SCORE_VALUES.roundhouseScoop
           : SCORE_VALUES.unlitOrbit;
 
-    addScore(out, scaleBySteam(base, mult), res.wasLit ? `lit-shot:${shotId}` : `shot:${shotId}`);
+    const shotPoints = scaleBySteam(base, mult);
+    addScore(out, shotPoints, res.wasLit ? `lit-shot:${shotId}` : `shot:${shotId}`);
+    telemetry?.accuracy.recordMajorShot({ shotId, wasLit: res.wasLit, points: shotPoints, elapsedSec: match.elapsed });
 
     const steamGain = res.wasLit ? STEAM_DELTAS.litShot : isRamp ? STEAM_DELTAS.rampUnlit : 0;
     if (steamGain > 0) {
@@ -107,8 +118,17 @@ export function createPhysicsEventRouter(ctx) {
     }
 
     if (res.wasLit) {
-      addCallout(out, 'lit-shot', `SWITCHBACK: ${shotId.toUpperCase()}`, `STEAM ${steam.multiplier()}× → ${res.newLitShot.toUpperCase()}`, scaleBySteam(base, mult));
+      telemetry?.streaks.recordLitShot({ streak: res.streak, completedLap: res.completedLap, elapsedSec: match.elapsed });
+      telemetry?.timeline.recordEvent('lit-shot', `SWITCHBACK ${shotId.toUpperCase()}`, {
+        ballNumber: match.ballNumber,
+        elapsedSec: match.elapsed,
+        scoreDelta: shotPoints,
+        totalScore: match.score,
+      });
+      addCallout(out, 'lit-shot', `SWITCHBACK: ${shotId.toUpperCase()}`, `STEAM ${steam.multiplier()}× → ${res.newLitShot.toUpperCase()}`, shotPoints);
       emit(out, { type: 'lit-shot', shotId, nextLitShot: res.newLitShot, streak: res.streak, completedLap: res.completedLap });
+    } else if (isRamp) {
+      telemetry?.streaks.recordStreakBroken();
     }
 
     const combo = skillCombo.onMajorShot(shotId, { wasLit: res.wasLit, isRamp, steamMultiplier: steam.multiplier() });
@@ -156,23 +176,40 @@ export function createPhysicsEventRouter(ctx) {
         skillCombo.onLaunch({ auto: ev.id === 'auto', windowSec: 3.5 });
         if (match.phase === 'ready') {
           match.phase = 'playing';
-          ballSaveTilt.armBallSave(BALL_SAVE_TUNING.launchGraceSec);
+          const grace = mechanics?.operatorPresets.current().launchBallSaveSec ?? BALL_SAVE_TUNING.launchGraceSec;
+          ballSaveTilt.armBallSave(grace);
         }
         break;
       case 'bumper':
+        mechanics?.solenoids.fire(ev.id);
         addScore(out, scaleBySteam(SCORE_VALUES.bumperHit, mult), 'bumper');
         steam.addSteam(STEAM_DELTAS.bumperHit);
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'bumper');
         break;
       case 'slingshot':
+        mechanics?.solenoids.fire(ev.id === 'left' ? 'sling-left' : 'sling-right');
+        mechanics?.rubber.recordRubberImpact('slingshot', ev);
+        mechanics?.ballSpin.onTangentialImpact(ev.ballId, ev.speed, ev.id === 'left' ? 1 : -1);
         addScore(out, scaleBySteam(SCORE_VALUES.slingshotHit, mult), 'slingshot');
         break;
       case 'rubber-post':
+        mechanics?.rubber.recordRubberImpact('rubber-post', ev);
+        mechanics?.ballSpin.onTangentialImpact(ev.ballId, ev.speed, 1);
         addScore(out, scaleBySteam(SCORE_VALUES.rubberPostHit, mult), 'rubber-post');
+        break;
+      case 'ramp-enter':
+        mechanics?.crossingGate.onRampEnter(ev.id);
+        telemetry?.ramps.recordRampEnter({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
+        break;
+      case 'ramp-reject':
+        mechanics?.crossingGate.onRampReject(ev.id);
+        telemetry?.ramps.recordRampReject({ rampId: ev.id, ballId: ev.ballId });
         break;
       case 'ramp-made':
         match.rampsThisBall += 1;
         match.rampsTotal += 1;
+        mechanics?.crossingGate.onRampMade(ev.id);
+        telemetry?.ramps.recordRampMade({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
         handleMajorShot(out, ev.id, { isRamp: true });
         break;
       case 'drop-target': {
@@ -226,6 +263,12 @@ export function createPhysicsEventRouter(ctx) {
         if (lockRes.locked) {
           addScore(out, lockRes.points, 'car-lock');
           addCallout(out, 'car-locked', `LOCKED: ${lockRes.carName}`, `${lockRes.lockedCars}/3 CARRIAGES`, lockRes.points);
+          telemetry?.timeline.recordEvent('car-locked', `LOCKED ${lockRes.carName}`, {
+            ballNumber: match.ballNumber,
+            elapsedSec: match.elapsed,
+            scoreDelta: lockRes.points,
+            totalScore: match.score,
+          });
           emit(out, { type: 'car-locked', ...lockRes });
           if (lockRes.startMultiball) triggerMultiballStart(out);
         }
@@ -238,13 +281,31 @@ export function createPhysicsEventRouter(ctx) {
       case 'bridge-save': {
         const res = bridgeSave.onBridgeSaveEvent();
         addScore(out, res.points, 'bridge-save');
+        telemetry?.drains.recordSave('bridge');
+        telemetry?.timeline.recordEvent('bridge-save', 'BRASS BRIDGE SAVE', {
+          ballNumber: match.ballNumber,
+          elapsedSec: match.elapsed,
+          scoreDelta: res.points,
+          totalScore: match.score,
+        });
         addCallout(out, 'bridge-save', 'BRASS BRIDGE SAVE!', 'STEAM WELL SPENT', res.points);
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'bridge-save');
         break;
       }
+      case 'scoop-eject':
+        mechanics?.solenoids.fire('roundhouse-eject');
+        break;
       case 'kickback': {
+        mechanics?.solenoids.fire('kickback-plunger');
         const res = kickback.onKickbackFired(mult);
         addScore(out, res.points, 'kickback');
+        telemetry?.drains.recordSave('kickback');
+        telemetry?.timeline.recordEvent('kickback', 'CANYON KICKBACK', {
+          ballNumber: match.ballNumber,
+          elapsedSec: match.elapsed,
+          scoreDelta: res.points,
+          totalScore: match.score,
+        });
         addCallout(out, 'kickback', 'CANYON KICKBACK!', 'RELIGHT VIA S-T-E-A-M OR TUNNEL', res.points);
         break;
       }
@@ -252,6 +313,7 @@ export function createPhysicsEventRouter(ctx) {
         const tech = control.onLiveCatch(ev.id, mult);
         if (tech) {
           addScore(out, tech.points, 'live-catch');
+          telemetry?.control.recordTechnique('live-catch');
           addCallout(out, 'live-catch', 'LIVE CATCH!', `${ev.id.toUpperCase()} FLIPPER`, tech.points);
           if (match.phase === 'drill-mode') checkDrillProgress(out, 'live-catch');
         }
@@ -259,13 +321,19 @@ export function createPhysicsEventRouter(ctx) {
       }
       case 'cradle':
         control.onCradle(ev.id);
+        telemetry?.control.recordTechnique('cradle');
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'cradle');
         break;
       case 'flipper': {
         const ball = physics.findBall(ev.ballId);
+        const bat = physics.flippers.get(ev.id);
+        telemetry?.heatmap.recordContact({ flipper: bat, ball, eventSpeed: ev.speed, elapsedSec: match.elapsed });
+        mechanics?.ballSpin.onTangentialImpact(ev.ballId, ev.speed, ev.id === 'left' ? 1 : -1);
+        if (ev.id === 'express') mechanics?.upperExpress.recordExpressContact(ball, ev.speed);
         const techs = control.onFlipperContact(ev, ball, mult);
         for (const tech of techs) {
           addScore(out, tech.points, tech.kind);
+          telemetry?.control.recordTechnique(tech.kind);
           addCallout(out, tech.kind, tech.kind === 'drop-catch' ? 'DROP CATCH!' : 'POST PASS!', `${ev.id.toUpperCase()} FLIPPER`, tech.points);
           emit(out, { type: tech.kind, ...tech });
           if (match.phase === 'drill-mode') checkDrillProgress(out, tech.kind);
@@ -273,7 +341,7 @@ export function createPhysicsEventRouter(ctx) {
         break;
       }
       case 'drain':
-        handleDrain(out);
+        handleDrain(out, ev);
         break;
       default:
         break;

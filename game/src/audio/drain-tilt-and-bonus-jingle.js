@@ -1,7 +1,12 @@
 // Drain descending rumble, plumb-bob Tilt warning buzz, full TILT power-down groan, End-of-Ball
 // Bonus Tally musical stepping ticks, and warm alpine Game Over brass cadence.
 
+import { createTiltRelayBuzz } from './tilt-relay-buzz.js';
+import { createHighScoreVictoryMelody } from './high-score-victory-melody.js';
+
 export function createDrainTiltAndBonusSounds(bus) {
+  const tiltRelay = createTiltRelayBuzz(bus);
+  const victoryMelody = createHighScoreVictoryMelody(bus);
   /** Ball falls into the Canyon Drain: hollow falling tone + trough settle clunk. */
   function playDrain() {
     const nodes = bus.getNodes();
@@ -23,6 +28,7 @@ export function createDrainTiltAndBonusSounds(bus) {
 
   /** Metallic plumb-bob ring contact warning buzz (pitch rises on warning 2). */
   function playTiltWarning(warningNumber = 1) {
+    tiltRelay.playPlumbBobPing({ warningNumber, level: 0.15 });
     const nodes = bus.getNodes();
     if (!nodes) return;
     const { ctx, sfx, now } = nodes;
@@ -49,6 +55,7 @@ export function createDrainTiltAndBonusSounds(bus) {
 
   /** Full TILT lockout: harsh relay trip + sagging power-down drone. */
   function playTiltLockout() {
+    tiltRelay.playTiltRelayTrip({ durationSec: 0.56, level: 0.2 });
     const nodes = bus.getNodes();
     if (!nodes) return;
     const { ctx, sfx, now } = nodes;
@@ -99,6 +106,7 @@ export function createDrainTiltAndBonusSounds(bus) {
       playTiltWarning(1);
       return;
     }
+    victoryMelody.playShortTriumphArpeggio({ level: 0.13 });
     const nodes = bus.getNodes();
     if (!nodes) return;
     const { ctx, sfx, now } = nodes;
@@ -119,7 +127,11 @@ export function createDrainTiltAndBonusSounds(bus) {
   }
 
   /** Dignified alpine railway station closing cadence on Game Over. */
-  function playGameOverJingle() {
+  function playGameOverJingle({ highScore = false } = {}) {
+    if (highScore) {
+      victoryMelody.playHighScoreMelody({ level: 0.17 });
+      return;
+    }
     const nodes = bus.getNodes();
     if (!nodes) return;
     const { ctx, sfx, now } = nodes;
@@ -150,5 +162,6 @@ export function createDrainTiltAndBonusSounds(bus) {
     playBonusLineTick,
     playBonusTotal,
     playGameOverJingle,
+    playHighScoreVictory: victoryMelody.playHighScoreMelody,
   };
 }

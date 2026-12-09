@@ -2,10 +2,12 @@
 // Uses classic bell-partial ratios (1 : 2.0 : 2.756 : 4.07) so pop bumpers ring like warm alpine
 // brass domes and signal chimes climb a crisp major-pentatonic scale as Switchback combos mount.
 import { clamp } from '../core/math-and-constants.js';
+import { createReplayKnockerBang } from './replay-knocker-bang.js';
 
 const PENTATONIC_SEMITONES = Object.freeze([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]);
 
 export function createBrassBellAndChimes(bus) {
+  const knocker = createReplayKnockerBang(bus);
   function playBellVoice(baseFreq, { duration = 0.42, level = 0.2, strikeNoise = 0.08 } = {}) {
     const nodes = bus.getNodes();
     if (!nodes) return;
@@ -87,6 +89,7 @@ export function createBrassBellAndChimes(bus) {
     playBellVoice(base, { duration: completedSet ? 0.65 : 0.24, level: completedSet ? 0.22 : 0.13, strikeNoise: 0.03 });
     if (completedSet) {
       playBellVoice(base * 1.5, { duration: 0.7, level: 0.16, strikeNoise: 0.0 });
+      knocker.playKnockerBang({ intensity: 0.72, delaySec: 0.04 });
     }
   }
 
@@ -114,5 +117,7 @@ export function createBrassBellAndChimes(bus) {
     playSignalChime,
     playTopLanePing,
     playSpinnerTick,
+    playReplayKnocker: knocker.playKnockerBang,
+    playDoubleKnocker: knocker.playDoubleKnocker,
   };
 }

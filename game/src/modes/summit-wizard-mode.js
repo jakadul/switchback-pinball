@@ -3,6 +3,7 @@
 // gold, Boiler Steam locks at a minimum 3x floor (up to 6x), every major shot banks into the
 // Summit Pot, and shooting the Roundhouse collects the Grand Summit Payout.
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
+import { createWizardFinaleChoreographer } from '../routes/summit-wizard-finale-stages.js';
 
 export const WIZARD_TUNING = Object.freeze({
   durationSec: 60.0,
@@ -14,6 +15,7 @@ export const WIZARD_TUNING = Object.freeze({
 });
 
 export function createSummitWizardMode() {
+  const finale = createWizardFinaleChoreographer();
   const state = {
     qualified: false,
     active: false,
@@ -46,6 +48,7 @@ export function createSummitWizardMode() {
     state.grandPayoutReady = false;
     state.summitPot = SCORE_VALUES.wizardGrandPayout;
     state.totalWizardScore = 0;
+    finale.begin();
     return {
       started: true,
       ballsToSpawn: Math.max(0, WIZARD_TUNING.targetBallCount - currentActiveBalls),
@@ -65,10 +68,17 @@ export function createSummitWizardMode() {
       state.shotsMade = 0;
       state.summitPot = SCORE_VALUES.wizardGrandPayout;
       state.timeLeft = Math.min(WIZARD_TUNING.durationSec, state.timeLeft + 10);
+      const stageRes = finale.recordShot(shotId, {
+        shotsMade: 0,
+        grandPayoutReady: false,
+        collectedGrand: true,
+        steamMultiplier,
+      });
       return {
         kind: 'grand-summit-payout',
         points: payout,
         timeAdded: 10,
+        stage: stageRes?.stage ?? null,
       };
     }
 
@@ -79,6 +89,12 @@ export function createSummitWizardMode() {
     if (state.shotsMade >= WIZARD_TUNING.shotsPerGrandPayout) {
       state.grandPayoutReady = true;
     }
+    const stageRes = finale.recordShot(shotId, {
+      shotsMade: state.shotsMade,
+      grandPayoutReady: state.grandPayoutReady,
+      collectedGrand: false,
+      steamMultiplier,
+    });
     return {
       kind: 'wizard-shot',
       shotId,
@@ -86,6 +102,7 @@ export function createSummitWizardMode() {
       shotsMade: state.shotsMade,
       grandPayoutReady: state.grandPayoutReady,
       summitPot: state.summitPot,
+      stage: stageRes?.stage ?? null,
     };
   }
 
@@ -95,10 +112,12 @@ export function createSummitWizardMode() {
     if (state.timeLeft <= 0 || activeBallCount <= 0) {
       state.active = false;
       state.completedCount += 1;
+      const finaleSummary = finale.finish(state.totalWizardScore);
       return {
         ended: true,
         totalWizardScore: state.totalWizardScore,
         completedCount: state.completedCount,
+        finaleSummary,
       };
     }
     return { ended: false };
@@ -107,6 +126,7 @@ export function createSummitWizardMode() {
   function forceEnd() {
     state.active = false;
     state.timeLeft = 0;
+    finale.finish(state.totalWizardScore);
   }
 
   function resetAll() {
@@ -118,6 +138,7 @@ export function createSummitWizardMode() {
     state.grandPayoutReady = false;
     state.summitPot = 0;
     state.totalWizardScore = 0;
+    finale.reset();
   }
 
   function snapshot() {
@@ -132,6 +153,7 @@ export function createSummitWizardMode() {
       summitPot: state.summitPot,
       totalWizardScore: state.totalWizardScore,
       completedCount: state.completedCount,
+      finale: finale.snapshot(),
     };
   }
 
