@@ -7,9 +7,9 @@ import { el, injectStyles, setText } from './giant-score-and-best.js';
 
 const BOB_SIZE = 64;
 
-// Sits 8px above the 44px rule strip; compact rows so every line stays fully visible.
+// Bottom of the left column, 8px above the 60px timetable bar; compact rows, every line visible.
 const ALIVE_CSS = `
-  .hud-alive { right: 6px; bottom: 52px; width: 164px; min-width: 0; padding: 7px 8px; }
+  .hud-alive { left: 6px; right: auto; bottom: 68px; width: 218px; max-width: none; min-width: 0; box-sizing: border-box; padding: 7px 10px; }
   .hud-alive .hud-kicker { font-size: 11px; letter-spacing: 0.1em; }
   .hud-alive .alive-row { margin-top: 2px; font-size: 11.5px; }
   .hud-alive .tilt-box { margin-top: 3px; }

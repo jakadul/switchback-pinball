@@ -99,9 +99,9 @@ function gorgeValley(rand) {
   const group = new THREE.Group();
   const floorTex = paintedTexture(256, 256, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h / 2, w * 0.75);
-    grad.addColorStop(0, '#b0607e');
-    grad.addColorStop(0.5, '#6a3f7a');
-    grad.addColorStop(1, '#3c2c66');
+    grad.addColorStop(0, '#281c48'); // dark twilight slate-indigo canyon floor
+    grad.addColorStop(0.6, '#20173c');
+    grad.addColorStop(1, '#191330');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 400; i += 1) {
@@ -114,20 +114,11 @@ function gorgeValley(rand) {
   floor.position.y = -1.6;
   floor.receiveShadow = true;
   group.add(floor);
-  const slopeColors = [0x7a4a7e, 0x5f4486, 0x4a3c7a];
-  for (const side of [-1, 1]) {
-    slopeColors.forEach((color, tier) => {
-      const terrace = new THREE.Mesh(new THREE.BoxGeometry(9, 1.4 + tier * 1.6, 70), new THREE.MeshLambertMaterial({ color }));
-      terrace.position.set(side * (6.5 + tier * 4.2), -1.6 + (1.4 + tier * 1.6) / 2, -18);
-      terrace.rotation.z = side * -0.08;
-      group.add(terrace);
-    });
-  }
   const pineMat = new THREE.MeshLambertMaterial({ color: 0x2f6a4a, emissive: 0x10261c });
   const snowMat = new THREE.MeshLambertMaterial({ color: 0xffe8ee, emissive: 0x3a2a40 });
   for (let i = 0; i < 90; i += 1) {
     const side = i % 2 === 0 ? -1 : 1;
-    const tier = Math.floor(rand() * 3);
+    const tier = 1 + Math.floor(rand() * 2); // distant tiers only: nothing tall beside the rails
     const s = 0.5 + rand() * 0.7;
     const pine = new THREE.Mesh(new THREE.ConeGeometry(0.45 * s, 1.7 * s, 6), pineMat);
     const x = side * (4.6 + tier * 4.2 + rand() * 3);
@@ -212,8 +203,6 @@ function valleyLandmarks(rand) {
     snow: new THREE.MeshLambertMaterial({ color: 0xfff0f4, emissive: 0x4a3a50 }),
   };
   for (const side of [-1, 1]) {
-    pineGrove(group, rand, side * 4.6, -0.2, 4.5, 6, materials);
-    pineGrove(group, rand, side * 5.4, 0.1, -1.5, 7, materials);
     pineGrove(group, rand, side * 9.5, 1.4, -6, 8, materials);
     pineGrove(group, rand, side * 13.5, 2.9, -14, 9, materials);
   }

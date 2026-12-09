@@ -27,10 +27,13 @@ export function injectStyles(id, css) {
 }
 
 const SCORE_CSS = `
-  .hud-score { left: 6px; top: 6px; width: 164px; min-width: 0; padding: 7px 8px; font-size: 12px; }
+  .hud-score { left: 6px; top: 6px; width: 218px; max-width: none; min-width: 0; box-sizing: border-box; padding: 7px 10px; font-size: 12px; }
   .hud-score .hud-crest { font-size: 12px; letter-spacing: 0.22em; }
-  .hud-score .score-value { font-size: 32px; overflow: hidden; }
-  .hud-score .score-value.long { font-size: 23.5px; letter-spacing: -0.5px; }
+  .hud-score .score-value { font-size: 34px; overflow: hidden; }
+  .hud-score .score-value.long { font-size: 26px; letter-spacing: -0.3px; }
+  .hud-score .status-rows { margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255, 210, 122, 0.3); display: grid; gap: 1px; }
+  .hud-score .status-row { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .hud-score .status-row b { color: var(--gold); }
   .hud-score .score-row { font-size: 11.5px; margin: 1px 0 3px; }
   .hud-score .score-next-label { white-space: pre-line; }
   .hud-score .score-next-label, .hud-score .gauge-label { font-size: 11px; margin-top: 4px; line-height: 1.2; }
@@ -42,6 +45,14 @@ const SCORE_CSS = `
 export function setText(node, text) {
   const s = String(text);
   if (node.textContent !== s) node.textContent = s;
+}
+
+/** A status row: a bold gold lead-in then detail, rebuilt only when it changes. */
+function setRow(node, lead, detail) {
+  const key = `${lead}|${detail}`;
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.replaceChildren(el('b', '', lead), ` ${detail}`);
 }
 
 /** The score panel, appended to `host`. */
@@ -56,6 +67,9 @@ export function createScorePanel(host) {
   const steamSegments = el('div', 'steam-segments');
   const lockPips = el('div', 'lock-pips');
   const lockLabel = el('div', 'gauge-label', '');
+  const rankRow = el('div', 'status-row');
+  const comboRow = el('div', 'status-row');
+  const trophyRow = el('div', 'status-row');
   const panel = el('section', 'hud-panel hud-score', [
     el('div', 'hud-crest', 'SWITCHBACK'),
     score,
@@ -66,6 +80,7 @@ export function createScorePanel(host) {
     steamSegments,
     lockLabel,
     lockPips,
+    el('div', 'status-rows', [rankRow, comboRow, trophyRow]),
   ]);
   panel.setAttribute('aria-label', 'Score, steam pressure and locks');
   host.append(panel);
@@ -93,7 +108,14 @@ export function createScorePanel(host) {
         nextFill.style.width = '100%';
       }
       const balls = snap.ballsPerMatch ?? 3;
-      setText(ball, snap.phase === 'attract' ? 'INSERT COIN' : `BALL ${Math.min(snap.ballNumber || 1, balls)}/${balls}`);
+      const bonusX = snap.bonusLadder?.currentX ?? 1;
+      setText(ball, snap.phase === 'attract' ? 'INSERT COIN' : `BALL ${Math.min(snap.ballNumber || 1, balls)}/${balls} · BONUS ×${bonusX}`);
+      const rank = snap.conductorRank;
+      if (rank?.current) setRow(rankRow, 'RANK', `${rank.current.tier}/${rank.totalRanks} · ${rank.current.title}`);
+      const combos = snap.combos;
+      if (combos) setRow(comboRow, 'COMBO', `×${combos.bestNamedChain ?? 0} · ${combos.discoveredCount}/${combos.totalCatalog} NAMED`);
+      const trophies = snap.trophies;
+      if (trophies) setRow(trophyRow, 'TROPHIES', `${trophies.unlockedCount}/${trophies.totalCount} · ${snap.physicsHz} Hz`);
       const steam = snap.steam ?? { bars: 0, maxBars: 6, multiplier: 1 };
       if (segmentCount !== steam.maxBars) {
         segmentCount = steam.maxBars;

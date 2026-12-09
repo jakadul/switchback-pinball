@@ -3,8 +3,8 @@
 //
 // This file boots the game. It imports the table in reading order (the layout, then the physics
 // that plays on it, the rules that score it, the toys, the 3D scene, the HUD, sound, input and
-// screens), steps the physics at a fixed 240 Hz under a 60 fps render loop, and routes input.
-// ?shot=cover|switchback|bridge-save|multiball|end&seed=N stages a real scene for a screenshot.
+// screens), steps the physics at a fixed 480 Hz under a 60 fps render loop, and routes input.
+// ?shot=cover|switchback|bridge-save|bonus|multiball|end&seed=N stages a real scene for a screenshot.
 import './table/switchback-table-layout.js';
 import './physics/fixed-step-collision-solver.js';
 import './physics/ball-with-real-weight.js';
@@ -27,7 +27,13 @@ import './rules/skill-shot-and-combo-chains.js';
 import './rules/live-catch-and-cradle-tracker.js';
 import './rules/ball-save-and-tilt.js';
 import './rules/end-of-ball-bonus-tally.js';
-import { MULTIBALL_TUNING } from './modes/express-multiball.js';
+import './combos/alpine-combo-catalog-three-shot.js';
+import './multiballs/multiball-mode-manager.js';
+import './wizards/wizard-qualification-tracker.js';
+import './timetables/alpine-timetable-engine.js';
+import './trophies/alpine-trophies-catalog.js';
+import './replay/recorded-control-tape.js';
+import './modes/express-multiball.js';
 import './modes/jackpot-on-lit-ramps.js';
 import './modes/summit-wizard-mode.js';
 import './modes/sixteen-table-challenges.js';
@@ -119,7 +125,7 @@ function buildHud(host) {
     score: createScorePanel(host),
     shot: createShotPanel(host),
     alive: createKeepAlivePanel(host),
-    strips: createCalloutStrips(host, { multiballBalls: MULTIBALL_TUNING.targetBallCount }),
+    strips: createCalloutStrips(host),
     popups: createPlayfieldPopups(host),
   };
 }

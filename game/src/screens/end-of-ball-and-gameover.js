@@ -2,8 +2,45 @@
 // it, then the multiplier and the total. After the last ball: the final report with the score,
 // the Conductor grade, routes completed, peak steam and skill saves, and the Conductor top five
 // with this run highlighted. Every line is read from the snapshot and the match result.
-import { el, formatScore, setText } from '../hud/giant-score-and-best.js';
+import { el, formatScore, injectStyles, setText } from '../hud/giant-score-and-best.js';
+import { TABLE_SCOPE_COUNTS } from '../modes/match-snapshot-builder.js';
 import { createArcadeInitialsEntry } from './arcade-initials-entry.js';
+
+// The bonus card as an Alpine Railway ticket: a gold hero total, the itemised lines, and a
+// stamp strip of the run's progress; the report gains rank, combos and trophies.
+const TICKET_CSS = `
+  .report-card.ticket { width: min(470px, 82vw); padding: 14px 20px 14px; background: linear-gradient(180deg, rgba(36, 26, 66, 0.96), rgba(22, 14, 44, 0.97)); border: 3px double #d8a548; }
+  .ticket .ticket-total { margin: 2px 0 8px; padding: 6px 10px; border-radius: 10px; background: #8a1a1a; border: 2px solid #ffd27a; font-size: 34px; font-weight: 900; color: #ffe08a; text-shadow: 0 0 12px rgba(255, 200, 90, 0.7); font-variant-numeric: tabular-nums; }
+  .ticket .screen-title { font-size: 18px; letter-spacing: 0.02em; white-space: nowrap; }
+  .report-card .menu-button[hidden] { display: none; }
+  .ticket .report-line { font-size: 14.5px; padding: 2px 0; }
+  .stamp-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 10px; margin-top: 10px; padding-top: 8px; border-top: 2px dashed rgba(216, 165, 72, 0.6); font-size: 12px; text-align: left; }
+  .stamp { padding: 3px 7px; border: 1.5px solid #d8a548; border-radius: 6px; background: rgba(255, 210, 122, 0.08); white-space: nowrap; overflow: hidden; }
+  .stamp b { color: var(--gold); }
+  .stamp-pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
+  .stamp-pip { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+  .stamp-pip.on { background: var(--green); box-shadow: 0 0 5px var(--green); }
+`;
+
+/** A stamp: bold label, value, optional pip row (completed of total). */
+function stamp(label, value, pips = null) {
+  const parts = [el('b', '', label), ` ${value}`];
+  if (pips) parts.push(el('span', 'stamp-pips', Array.from({ length: pips.total }, (_, i) => el('span', `stamp-pip${i < pips.done ? ' on' : ''}`))));
+  return el('div', 'stamp', parts);
+}
+
+/** The run's progress stamps: routes and legs, trophies, named combos and Conductor rank. */
+function stampStrip(snap) {
+  const routes = snap.routes ?? { completedCount: 0, totalRoutes: 0 };
+  const tt = snap.timetables;
+  const rank = snap.conductorRank;
+  return el('div', 'stamp-strip', [
+    stamp('ROUTES', `${routes.completedCount}/${routes.totalRoutes}${tt ? ` · LEGS ${tt.completedLegs}/${tt.totalLegs}` : ''}`, { done: routes.completedCount, total: routes.totalRoutes }),
+    stamp('TROPHIES', `${snap.trophies?.unlockedCount ?? 0}/${snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies}`),
+    stamp('NAMED COMBOS', `${snap.combos?.discoveredCount ?? 0}/${snap.combos?.totalCatalog ?? TABLE_SCOPE_COUNTS.combos}`),
+    stamp('RANK', rank?.current ? `${rank.current.tier}/${rank.totalRanks} · ${rank.current.title}` : '—'),
+  ]);
+}
 
 function line(label, value, extra = '') {
   return el('div', `report-line ${extra}`, [el('span', 'report-label', label), el('span', 'report-value', value)]);
@@ -11,6 +48,7 @@ function line(label, value, extra = '') {
 
 /** The end-of-ball and game-over overlay in `host`; `onPlayAgain` runs on ENTER or click. */
 export function createEndScreens(host, onPlayAgain, { enableInitials = false, onSaveInitials = null } = {}) {
+  injectStyles('end-ticket-css', TICKET_CSS);
   const title = el('h2', 'screen-title small', '');
   const body = el('div', 'report-body');
   const initialsEntry = enableInitials
@@ -34,10 +72,11 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
 
   function renderBonus(snap) {
     const b = snap.bonus;
+    const done = b.lines.length >= (b.allLines?.length ?? 0);
+    const total = el('div', 'ticket-total', done ? (b.tilted ? 'TILTED — NO BONUS' : `BONUS +${formatScore(b.totalBonus)}`) : 'TALLYING…');
     const rows = b.lines.map((l) => line(String(l.label ?? l.name ?? '').toUpperCase(), formatScore(l.points ?? l.value ?? 0)));
-    rows.push(line('BONUS MULTIPLIER', `×${b.multiplier}`, 'em'));
-    if (b.lines.length >= (b.allLines?.length ?? 0)) rows.push(line(b.tilted ? 'TILTED — NO BONUS' : 'TOTAL BONUS', formatScore(b.tilted ? 0 : b.totalBonus), 'total'));
-    return rows;
+    rows.push(line(`BONUS MULTIPLIER (MAX ${TABLE_SCOPE_COUNTS.bonusMaxX}×)`, `×${b.multiplier}`, 'em'));
+    return [total, ...rows, stampStrip(snap)];
   }
 
   function renderReport(snap) {
@@ -50,6 +89,9 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
       line('PEAK STEAM', `×${snap.steam?.peakMultiplier ?? 1}`),
       line('BRIDGE SAVES', String(snap.bridge?.savesTotal ?? 0)),
       line('SKILL SAVES', String(snap.control?.totalSkills ?? 0)),
+      line('CONDUCTOR RANK', snap.conductorRank?.current ? `${snap.conductorRank.current.tier}/${snap.conductorRank.totalRanks} · ${snap.conductorRank.current.title}` : '—'),
+      line('NAMED COMBOS', `${snap.combos?.discoveredCount ?? 0}/${snap.combos?.totalCatalog ?? TABLE_SCOPE_COUNTS.combos}`),
+      line('TROPHIES', `${snap.trophies?.unlockedCount ?? 0}/${snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies}`),
     ];
     const entries = (snap.leaderboard?.entries ?? []).slice(0, 5);
     const board = el('div', 'leaderboard', entries.map((e, i) => {
@@ -93,7 +135,8 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
         : `bonus:${snap.bonus.lines.length}:${snap.bonus.totalBonus}`;
       if (key === lastKey) return;
       lastKey = key;
-      setText(title, over ? 'END OF THE LINE' : `END OF BALL ${snap.ballNumber}`);
+      setText(title, over ? 'END OF THE LINE' : `BALL ${snap.ballNumber} COMPLETE — ROUTE BONUS TALLY`);
+      card.classList.toggle('ticket', !over);
       body.replaceChildren(...(over ? renderReport(snap) : renderBonus(snap)));
     },
     handleKey(code) {

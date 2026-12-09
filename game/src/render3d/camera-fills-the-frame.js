@@ -13,10 +13,12 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 export const CAMERA_PRESETS = Object.freeze({
   // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
   // A high arcade broadcast angle: the cabinet stays a broad rectangle, flippers and drain in front.
-  cover: { eye: v(0, 9.4, 8.3), look: v(0, -0.9, -0.02), fov: 49 },
-  play: { eye: v(0, 9.4, 8.3), look: v(0, -0.9, -0.02), fov: 49 },
+  cover: { eye: v(0, 10.3, 9.0), look: v(0, -1.0, 0.08), fov: 44 },
+  play: { eye: v(0, 10.3, 9.0), look: v(0, -1.0, 0.08), fov: 44 },
+  // The whole lit table behind the bonus ticket.
+  bonus: { eye: v(0, 11.5, 8.6), look: v(0, -0.6, -0.4), fov: 46 },
   // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.
-  multiball: { eye: v(3.6, 7.2, 6.6), look: v(-0.3, -0.2, -1.1), fov: 48 },
+  multiball: { eye: v(3.8, 7.6, 9.4), look: v(-0.2, -0.6, 0.9), fov: 48 },
   // Locomotive, headlamp cone, the domes and a ramp-riding ball together.
   switchback: { eye: toWorld(TURNTABLE.x + 12, TURNTABLE.y - 30, 78), look: toWorld(TURNTABLE.x - 1, TURNTABLE.y - 2, 4), fov: 40 },
   'bridge-save': { eye: toWorld(DRAIN.bridge.x + 4, DRAIN.bridge.y - 26, 38), look: toWorld(DRAIN.bridge.x, DRAIN.bridge.y + 5.5, 0), fov: 44 },

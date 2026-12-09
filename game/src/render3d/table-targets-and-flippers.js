@@ -1,15 +1,15 @@
 // The moving hardware the player reads at a glance: three ivory-and-crimson flipper bats with
 // brass pivot caps and a translucent snap fan that flares while a bat is swinging, the nine
-// lettered drop targets (S-T-E-A-M and R-A-I-L) that sink into their slots when hit, the spinner
-// blade on the tunnel orbit, the top rollover wires, the kickback rod and the Roundhouse scoop.
+// lettered drop targets (S-T-E-A-M and R-A-I-L) that sink into their slots when hit, the six
+// A-L-P-I-N-E standups on the canyon walls, the two orbit spinner blades, the top rollover
+// wires, the kickback rod, the Roundhouse scoop and the Coal Bunker saucer's firebox.
 import * as THREE from 'three';
 import { TABLE } from '../core/math-and-constants.js';
-import { DRAIN, DROP_BANKS, FLIPPERS, ROUNDHOUSE, TOP_LANES } from '../table/switchback-table-layout.js';
+import { COAL_BUNKER, DRAIN, DROP_BANKS, FLIPPERS, ROUNDHOUSE, SPINNERS, STANDUP_TARGETS, TOP_LANES } from '../table/switchback-table-layout.js';
 import { SCALE, toWorld } from './cabinet-and-gorge-scene.js';
 import { glowSprite } from './dusk-lighting-rig.js';
 import { labelTexture } from './topo-map-playfield-art.js';
 
-const SPINNER_AT = { x: 2.2, y: 54 };
 const brass = new THREE.MeshStandardMaterial({ color: 0xe0ac4c, metalness: 0.9, roughness: 0.25 });
 
 /** A tapered bat outline (base circle to tip circle) extruded into a solid along +x. */
@@ -82,6 +82,53 @@ function buildTarget(t, centerHint) {
   return { group, block, drop: 0 };
 }
 
+const TEAL = new THREE.Color(0x5ff0d8);
+const GOLD = new THREE.Color(0xffd27a);
+
+/** An orbit spinner: a brass blade on a wire bracket across the orbit lane. */
+function buildSpinner(def) {
+  const group = new THREE.Group();
+  group.position.copy(toWorld(def.x, def.y, 3));
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.02), brass);
+  const bracket = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.012, 6, 16, Math.PI), brass);
+  bracket.position.y = -0.02;
+  group.add(blade, bracket);
+  return { id: def.id, group, blade };
+}
+
+/** A brass-framed standup target on a canyon wall, its letter on a glowing teal or gold plaque. */
+function buildStandup(t) {
+  const a = toWorld(t.ax, t.ay, 0);
+  const b = toWorld(t.bx, t.by, 0);
+  const width = a.distanceTo(b);
+  const group = new THREE.Group();
+  group.position.set((a.x + b.x) / 2, 0.2, (a.z + b.z) / 2);
+  group.rotation.y = t.side === 'left' ? Math.PI / 2 : -Math.PI / 2;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(width + 0.04, 0.36, 0.05), brass);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.92, 0.3), new THREE.MeshBasicMaterial({ map: labelTexture(t.letter, { bg: '#ffffff', fg: '#1a1020' }), color: TEAL.clone(), toneMapped: false }));
+  plate.position.z = 0.03;
+  const glow = glowSprite(0x5ff0d8, 0.55);
+  glow.position.z = 0.1;
+  group.add(frame, plate, glow);
+  frame.castShadow = true;
+  return { group, plate, glow };
+}
+
+/** The Coal Bunker saucer: a dark iron pocket inside an ember-orange firebox ring. */
+function buildCoalBunker() {
+  const { x, y, r } = COAL_BUNKER.scoop;
+  const group = new THREE.Group();
+  group.position.copy(toWorld(x, y, 0.2));
+  const pocket = new THREE.Mesh(new THREE.CylinderGeometry(r * SCALE * 1.1, r * SCALE * 0.9, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0x1a1214, roughness: 0.9 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * SCALE * 1.25, 0.035, 8, 28), new THREE.MeshStandardMaterial({ color: 0x5a1a08, emissive: 0xff6a1a, emissiveIntensity: 0.8 }));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.03;
+  const glow = glowSprite(0xff7a2a, 1.2);
+  glow.position.y = 0.3;
+  group.add(pocket, ring, glow);
+  return { group, ring, glow };
+}
+
 /** Flippers, targets and small hardware added to `root`; update() animates them from physics + snapshot. */
 export function createTargetsAndFlippers(root) {
   const flippers = FLIPPERS.map(buildFlipper);
@@ -89,9 +136,12 @@ export function createTargetsAndFlippers(root) {
   const hint = { x: TABLE.centerX, y: 30 };
   const banks = { steam: DROP_BANKS.steam.map((t) => buildTarget(t, hint)), rail: DROP_BANKS.rail.map((t) => buildTarget(t, hint)) };
   [...banks.steam, ...banks.rail].forEach((t) => root.add(t.group));
-  const spinner = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.02), brass);
-  spinner.position.copy(toWorld(SPINNER_AT.x, SPINNER_AT.y, 3));
-  root.add(spinner);
+  const spinners = SPINNERS.map(buildSpinner);
+  spinners.forEach((sp) => root.add(sp.group));
+  const standups = STANDUP_TARGETS.map((t) => buildStandup(t));
+  standups.forEach((st) => root.add(st.group));
+  const bunker = buildCoalBunker();
+  root.add(bunker.group);
   const lanes = TOP_LANES.map((l) => {
     const wire = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 16, Math.PI), brass);
     wire.position.copy(toWorld(l.x, l.y, 0));
@@ -126,7 +176,19 @@ export function createTargetsAndFlippers(root) {
           t.block.material.emissiveIntensity = (view[i]?.flash ?? 0) > 0 ? 0.8 : 0;
         });
       }
-      spinner.rotation.x = snap?.spinner?.angle ?? 0;
+      const spin = snap?.spinner?.spinners ?? {};
+      spinners.forEach((sp) => { sp.blade.rotation.x = spin[sp.id]?.angle ?? 0; });
+      const standupView = snap?.standups?.targets ?? [];
+      standups.forEach((st, i) => {
+        const v = standupView[i];
+        const flash = (v?.flash ?? 0) > 0;
+        st.plate.material.color.copy(v?.lit ? GOLD : TEAL);
+        st.glow.material.opacity = flash ? 1 : v?.lit ? 0.75 : 0.25;
+      });
+      const cb = snap?.coalBunker;
+      const ember = cb?.holdingBall || (cb?.flash ?? 0) > 0 ? 1 : 0.45 + 0.15 * Math.sin(time * 3);
+      bunker.ring.material.emissiveIntensity = 0.6 + ember;
+      bunker.glow.material.opacity = ember;
       const laneView = snap?.topLanes?.lanes ?? [];
       lanes.forEach((w, i) => { w.rotation.y = laneView[i]?.flash > 0 ? Math.sin(time * 30) * 0.2 : 0; });
       const fire = snap?.kickback?.fireFlash ?? 0;

@@ -53,7 +53,12 @@ function supportsFor(group, path, style) {
     const h = at.z * SCALE;
     const base = toWorld(at.x, at.y, 0);
     const yaw = Math.atan2(at.ty, at.tx);
-    if (style === 'trestle') {
+    if (style === 'steel') {
+      const column = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, h, 8), steel);
+      column.position.set(base.x, h / 2, base.z);
+      column.castShadow = true;
+      group.add(column);
+    } else if (style === 'trestle') {
       const bent = new THREE.Group();
       for (const side of [-1, 1]) {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.06), timber);
@@ -84,34 +89,54 @@ function supportsFor(group, path, style) {
   }
 }
 
+const copper = new THREE.MeshStandardMaterial({ color: 0xd8743a, metalness: 0.95, roughness: 0.2 });
+const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4b8, metalness: 0.85, roughness: 0.3 });
+
+/**
+ * Each ramp's own look, so all three read apart at a glance: the Timber Trestle (chrome wireform
+ * on wooden bents), the Stone Viaduct (brass rails on masonry arches) and the Summit Spiral
+ * (copper-and-silver wireform on slender steel columns, with a cyan-gold portal).
+ */
+const RAMP_STYLES = {
+  trestle: { rails: [chrome, chrome], tie: timber, tieSize: [0.3, 0.06], tieStep: 1.6, supports: 'trestle', portal: timber, glow: 0x39ff7a },
+  viaduct: { rails: [brass, brass], tie: stone, tieSize: [0.32, 0.14], tieStep: 2.4, supports: 'viaduct', portal: stone, glow: 0xffb84a },
+  summitSpiral: { rails: [copper, chrome], tie: steel, tieSize: [0.26, 0.04], tieStep: 2.2, supports: 'steel', portal: copper, glow: 0x5ff0ff },
+};
+
 function buildRamp(def) {
   const group = new THREE.Group();
   const path = buildPath(def.points, 10);
-  const trestle = def.id === 'trestle';
-  const railMat = trestle ? chrome : brass;
-  group.add(tube(railPoints(path, -1.15, 0.6), 0.035, railMat));
-  group.add(tube(railPoints(path, 1.15, 0.6), 0.035, railMat));
-  group.add(tube(railPoints(path, -1.0, 1.8), 0.03, railMat));
-  group.add(tube(railPoints(path, 1.0, 1.8), 0.03, railMat));
-  // Plank ties / stone deck slabs along the rails.
+  const style = RAMP_STYLES[def.id] ?? RAMP_STYLES.viaduct;
+  const [lower, upper] = style.rails;
+  group.add(tube(railPoints(path, -1.15, 0.6), 0.035, lower));
+  group.add(tube(railPoints(path, 1.15, 0.6), 0.035, lower));
+  group.add(tube(railPoints(path, -1.0, 1.8), 0.03, upper));
+  group.add(tube(railPoints(path, 1.0, 1.8), 0.03, upper));
+  // Plank ties, stone slabs or steel cross-ties along the rails.
   const at = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 };
-  const tieGeo = new THREE.BoxGeometry(trestle ? 0.3 : 0.32, 0.03, trestle ? 0.06 : 0.14);
-  for (let s = 1; s < path.length; s += trestle ? 1.6 : 2.4) {
+  const tieGeo = new THREE.BoxGeometry(style.tieSize[0], 0.03, style.tieSize[1]);
+  for (let s = 1; s < path.length; s += style.tieStep) {
     samplePath(path, s, at);
-    const tie = new THREE.Mesh(tieGeo, trestle ? timber : stone);
+    const tie = new THREE.Mesh(tieGeo, style.tie);
     tie.position.copy(toWorld(at.x, at.y, at.z - 0.2));
     tie.rotation.y = -Math.atan2(at.ty, at.tx) + Math.PI / 2;
     tie.castShadow = true;
     group.add(tie);
   }
-  supportsFor(group, path, trestle ? 'trestle' : 'viaduct');
+  supportsFor(group, path, style.supports);
   // Portal arch over the mouth, with a glow that brightens when the ramp is made.
   const m = def.mouth;
   const mid = toWorld((m.ax + m.bx) / 2, (m.ay + m.by) / 2, 0);
-  const portal = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 20, Math.PI), trestle ? timber : stone);
+  const portal = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 20, Math.PI), style.portal);
   portal.position.set(mid.x, 0.02, mid.z);
   portal.rotation.y = -Math.atan2(m.by - m.ay, m.bx - m.ax);
-  const glow = glowSprite(trestle ? 0x39ff7a : 0xffb84a, 0.9);
+  if (def.id === 'summitSpiral') {
+    const goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 6, 20, Math.PI), brass);
+    goldRing.position.copy(portal.position);
+    goldRing.rotation.copy(portal.rotation);
+    group.add(goldRing);
+  }
+  const glow = glowSprite(style.glow, 0.9);
   glow.position.set(mid.x, 0.25, mid.z);
   group.add(portal, glow);
   return { group, glow, id: def.id };
@@ -129,8 +154,15 @@ function wallMesh(seg, height) {
   return mesh;
 }
 
-function buildDome(def, i) {
+/** The two dome tiers: warm amber-brass main Steam Domes, emerald-and-brass Upper Signal bumpers. */
+const DOME_TIERS = {
+  main: { cap: { bg: '#ffd27a', fg: '#7a1a14' }, halo: 0xffc25a, glow: 0xffb84a },
+  signal: { cap: { bg: '#39d97a', fg: '#0e2a18' }, halo: 0x8affb0, glow: 0x7affa0 },
+};
+
+function buildDome(def) {
   const group = new THREE.Group();
+  const tier = DOME_TIERS[def.tier] ?? DOME_TIERS.main;
   const r = def.r * SCALE * DOME_VISUAL_SCALE;
   const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 1.2, 0.08, 24), ivory);
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 1.05, 0.18, 24), rubber);
@@ -138,17 +170,17 @@ function buildDome(def, i) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.92, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), brass);
   dome.position.y = 0.22;
   dome.scale.y = 1.25; // a taller brass steam dome
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 32), new THREE.MeshBasicMaterial({ map: labelTexture(domeCapLabel(), { bg: '#ffd27a', fg: '#7a1a14', size: 256 }), toneMapped: false }));
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 32), new THREE.MeshBasicMaterial({ map: labelTexture(domeCapLabel(), { ...tier.cap, size: 256 }), toneMapped: false }));
   cap.rotation.x = -Math.PI / 2;
   cap.position.y = 0.22 + r * 0.92 * 1.25 + 0.002;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.2, 0.025, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false }));
-  // A steady warm-gold halo ring around every dome so all three read as lit targets.
-  const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 1.75, 48), new THREE.MeshBasicMaterial({ color: 0xffc25a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  // A steady halo ring in the dome's tier colour so all five read as lit targets.
+  const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 1.75, 48), new THREE.MeshBasicMaterial({ color: tier.halo, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.02;
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.06;
-  const glow = glowSprite(0xffb84a, r * 5.5);
+  const glow = glowSprite(tier.glow, r * 5.5);
   glow.position.y = 0.55;
   group.add(base, skirt, dome, cap, ring, halo, glow);
   group.position.copy(toWorld(def.x, def.y, 0));

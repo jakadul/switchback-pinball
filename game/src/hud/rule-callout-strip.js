@@ -1,11 +1,9 @@
-// Two strips. The headline banner at the top of the frame names what is happening right now in
-// one big line (follow the headlamp, a switchback, a bridge save, multiball, a game over), built
-// from the live snapshot so its numbers are always real. The rule strip along the bottom states
-// the table's one rule and its scope, with every count taken from the table and mode definitions.
-import { DROP_BANKS, POP_BUMPERS, RAMPS, SHOTS } from '../table/switchback-table-layout.js';
-import { ALPINE_ROUTES } from '../modes/route-catalog-six-lines.js';
-import { PRACTICE_DRILLS } from '../modes/twelve-practice-shot-drills.js';
-import { TABLE_CHALLENGES } from '../modes/sixteen-table-challenges.js';
+// The frame's strips and callouts. The headline banner names what is happening right now; the
+// replay header appears while a recorded control tape is playing back; floating badges and hero
+// callouts mark real scoring moments; and the brass-topped timetable bar along the bottom states
+// the one rule and the table's scope, every count read from TABLE_SCOPE_COUNTS (derived from the
+// live table, mode and catalogue arrays).
+import { TABLE_SCOPE_COUNTS } from '../modes/match-snapshot-builder.js';
 import * as THREE from 'three';
 import { toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
@@ -15,12 +13,19 @@ const RECENT_SECONDS = 3;
 
 // The banner lives only in the centre safe zone between the two side panels; one line, always.
 const STRIP_CSS = `
-  .headline-banner { left: 178px; right: 178px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
+  .headline-banner { left: 232px; right: 232px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
   .headline { font-size: clamp(22px, 2.5vw, 30px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .headline-sub { font-size: 12.5px; white-space: nowrap; overflow: hidden; }
-  .rule-strip { height: 44px; box-sizing: border-box; padding: 5px 14px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 2px; }
-  .rule-strip .rule-text { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
-  .rule-strip .rule-scope { font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; color: #ffffff; }
+  .rule-strip { height: 60px; box-sizing: border-box; padding: 4px 10px 5px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 1px; border-top: 3px solid #d8a548; background: linear-gradient(180deg, rgba(34, 24, 62, 0.96), rgba(18, 12, 36, 0.98)); }
+  .rule-strip > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; line-height: 1.25; text-align: center; }
+  .rule-strip .rule-text { font-size: clamp(9px, 1.2vw, 12.5px); color: var(--gold); }
+  .rule-strip .rule-scope { font-size: clamp(8px, 1.1vw, 11px); color: #ffffff; }
+  .rule-strip .rule-depth { font-size: clamp(7.5px, 1.04vw, 10.5px); color: #f6dcb8; }
+  .replay-pill { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); padding: 3px 12px 5px; border-radius: 8px; background: rgba(20, 10, 18, 0.9); border: 1.5px solid #d8a548; font-size: 11.5px; font-weight: 800; color: var(--cream); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .replay-pill .dot { color: #ff3b30; }
+  .replay-pill .rp-bar { height: 3px; margin-top: 3px; background: rgba(255, 255, 255, 0.15); border-radius: 2px; overflow: hidden; }
+  .replay-pill .rp-fill { height: 100%; background: #ffd27a; }
+  .replay-pill[hidden] { display: none; }
 `;
 
 const POPUP_CSS = `
@@ -28,7 +33,11 @@ const POPUP_CSS = `
   .popup[data-size="sm"] { font-size: 16px; padding: 5px 12px; border-width: 1.5px; }
   .popup[data-tone="gold"] { background: #8a1a1a; color: #ffe9a8; }
   .popup[data-tone="green"] { background: #0f4a2a; color: #b9ffd2; border-color: #39ff7a; }
-  .popup[data-tone="jackpot"] { background: #8a1a1a; color: #ffe9a8; font-size: 30px; padding: 4px 18px 6px; }
+  .popup[data-tone="jackpot"], .popup[data-tone="hero"] { transform: translate(-50%, -50%); text-align: center; border-radius: 14px; padding: 4px 20px 6px; border-width: 2.5px; }
+  .popup[data-tone="hero"] { background: rgba(20, 14, 48, 0.9); color: #ffe08a; font-size: 26px; text-shadow: 0 0 12px rgba(255, 200, 90, 0.7); }
+  .popup[data-tone="jackpot"] { background: #8a1a1a; color: #ffe9a8; font-size: 32px; text-shadow: 0 0 14px rgba(255, 210, 122, 0.8); }
+  .popup .popup-sub { display: block; margin-top: 3px; padding: 2px 10px; border-radius: 6px; font-size: 13px; letter-spacing: 0.04em; background: rgba(120, 20, 24, 0.9); border: 1px solid #d8a548; color: #fff4e0; text-shadow: none; }
+  .popup[data-tone="jackpot"] .popup-sub { background: rgba(26, 18, 58, 0.92); }
 `;
 
 /**
@@ -42,9 +51,12 @@ export function createPlayfieldPopups(host) {
   const at = new THREE.Vector3();
   let items = [];
   return {
-    /** Replace the badges: [{ text, tone: 'gold'|'green'|'jackpot', x, y, z }]. */
+    /**
+     * Replace the badges: [{ text, sub?, tone: 'gold'|'green'|'hero'|'jackpot', size?, and either
+     * x, y, z (a table point in cm) or screen: { x, y } (fractions of the frame) }].
+     */
     show(list) {
-      items = list.map((p) => ({ ...p, node: el('div', 'popup', p.text) }));
+      items = list.map((p) => ({ ...p, node: el('div', 'popup', p.sub ? [p.text, el('span', 'popup-sub', p.sub)] : p.text) }));
       items.forEach((p) => {
         p.node.dataset.tone = p.tone ?? 'gold';
         if (p.size) p.node.dataset.size = p.size;
@@ -55,6 +67,11 @@ export function createPlayfieldPopups(host) {
       const w = host.clientWidth || window.innerWidth;
       const h = host.clientHeight || window.innerHeight;
       for (const p of items) {
+        if (p.screen) {
+          p.node.style.left = `${p.screen.x * w}px`;
+          p.node.style.top = `${p.screen.y * h}px`;
+          continue;
+        }
         toWorld(p.x, p.y, p.z ?? 0, at).project(camera);
         p.node.style.left = `${((at.x + 1) / 2) * w}px`;
         p.node.style.top = `${((1 - at.y) / 2) * h}px`;
@@ -64,19 +81,18 @@ export function createPlayfieldPopups(host) {
   };
 }
 
-/** The scope line, counted from the definitions (multiball ball count passed in from the rules). */
-export function scopeLine(multiballBalls) {
-  const targets = DROP_BANKS.steam.length + DROP_BANKS.rail.length;
+/** The timetable bar's two scope lines, every figure from TABLE_SCOPE_COUNTS. */
+export function scopeLines(c = TABLE_SCOPE_COUNTS) {
   return [
-    `${RAMPS.length} CROSSING 3D RAMPS`,
-    `${SHOTS.length} LIT SHOTS`,
-    `${ALPINE_ROUTES.length} ALPINE ROUTES`,
-    `${POP_BUMPERS.length} STEAM BUMPERS`,
-    `${targets} DROP TARGETS`,
-    `${multiballBalls}-BALL MULTIBALL`,
-    `${PRACTICE_DRILLS.length} DRILLS`,
-    `${TABLE_CHALLENGES.length} CHALLENGES`,
-  ].join(' · ');
+    `${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} NAMED SHOTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUP TARGETS · ${c.physicsHz} Hz PHYSICS`,
+    `${c.routes} ROUTE LEGS (${c.routeLines} LINES) · ${c.multiballs} MULTIBALLS · ${c.wizards} WIZARD MODES · ${c.combos} NAMED COMBOS · ${c.stationAwards} STATION AWARDS · ${c.bonusMaxX}× BONUS · ${c.conductorRanks} RANKS · ${c.trophies} TROPHIES · ${c.drills} DRILLS · ${c.physicsHz} Hz REPLAY TAPE`,
+  ];
+}
+
+/** The replay header text from snapshot.replay, e.g. "● REPLAY 00:03.2 · 480 Hz DETERMINISTIC TAPE · 3/3 INPUTS · #811C9DC4". */
+export function replayHeader(replay) {
+  const pb = replay?.playback ?? {};
+  return `REPLAY ${replay?.timecode ?? ''} · ${replay?.hz ?? pb.hz} Hz DETERMINISTIC TAPE · ${pb.dispatchedCount ?? 0}/${pb.totalEvents ?? 0} INPUTS · #${replay?.checksum ?? ''}`;
 }
 
 function recentCallout(snap, codes) {
@@ -100,6 +116,7 @@ export function headlineFor(snap, focus = null) {
   if (focus === 'switchback') return switchback;
   if (focus === 'cover') return follow;
   if (snap.phase === 'game-over') return `FINAL SCORE ${formatScore(snap.score)}`;
+  if (snap.phase === 'end-of-ball') return `BALL ${snap.ballNumber} BONUS TALLY`;
   if (snap.phase === 'attract') return 'PRESS ENTER TO RIDE THE SWITCHBACK';
   if (snap.tilt?.tilted) return 'TILT — BALL LOST';
   if (snap.multiball?.active) return multiball;
@@ -111,14 +128,19 @@ export function headlineFor(snap, focus = null) {
 }
 
 /** The headline banner and the bottom rule strip, appended to `host`. */
-export function createCalloutStrips(host, { multiballBalls = 3 } = {}) {
+export function createCalloutStrips(host) {
   injectStyles('hud-strip-css', STRIP_CSS);
   const headline = el('div', 'headline', '');
   headline.setAttribute('role', 'status');
   const sub = el('div', 'headline-sub', '');
   const banner = el('div', 'headline-banner', [headline, sub]);
-  const strip = el('footer', 'rule-strip', [el('strong', 'rule-text', THE_RULE), el('span', 'rule-scope', scopeLine(multiballBalls))]);
-  host.append(banner, strip);
+  const [scope, depth] = scopeLines();
+  const strip = el('footer', 'rule-strip', [el('strong', 'rule-text', THE_RULE), el('span', 'rule-scope', scope), el('span', 'rule-depth', depth)]);
+  const replayText = el('span', 'rp-text', '');
+  const replayFill = el('div', 'rp-fill');
+  const replay = el('div', 'replay-pill', [el('span', 'dot', '● '), replayText, el('div', 'rp-bar', [replayFill])]);
+  replay.hidden = true;
+  host.append(banner, replay, strip);
 
   return {
     update(snap, focus = null) {
@@ -128,6 +150,12 @@ export function createCalloutStrips(host, { multiballBalls = 3 } = {}) {
       const c = snap?.callouts?.[0];
       const fresh = !focus && c && (snap.elapsed ?? 0) - (c.time ?? -99) <= RECENT_SECONDS && c.title !== text;
       setText(sub, fresh ? `${c.title}${c.points ? ` +${formatScore(c.points)}` : ''}` : '');
+      const playing = Boolean(snap?.replay?.playbackActive);
+      replay.hidden = !playing;
+      if (playing) {
+        setText(replayText, replayHeader(snap.replay));
+        replayFill.style.width = `${Math.round((snap.replay.playback?.progressRatio ?? 0) * 100)}%`;
+      }
     },
   };
 }
