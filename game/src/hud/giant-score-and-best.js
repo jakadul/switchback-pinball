@@ -1,0 +1,93 @@
+// The score panel (top left): the SWITCHBACK crest, the score in huge tabular numerals, the best
+// score and a progress bar toward the next Conductor on the leaderboard, the ball count, the Steam
+// Pressure gauge (one segment per bar, with the live multiplier) and the three Roundhouse lock
+// pips. Every figure is read from the live game snapshot; the panel never invents a number.
+
+const NUMBER = new Intl.NumberFormat('en-US');
+
+/** 1234567 → "1,234,567". */
+export const formatScore = (n) => NUMBER.format(Math.max(0, Math.round(n || 0)));
+
+/** A tiny DOM builder: el('div', 'class', [children]) or el('span', 'class', 'text'). */
+export function el(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (Array.isArray(content)) node.append(...content);
+  else if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+/** Set text only when it changed (keeps the DOM quiet at 60 fps). */
+export function setText(node, text) {
+  const s = String(text);
+  if (node.textContent !== s) node.textContent = s;
+}
+
+/** The score panel, appended to `host`. */
+export function createScorePanel(host) {
+  const score = el('div', 'score-value', '0');
+  const best = el('span', 'score-best', '');
+  const nextLabel = el('div', 'score-next-label', '');
+  const nextFill = el('div', 'bar-fill');
+  const ball = el('div', 'score-ball', '');
+  const steamLabel = el('div', 'gauge-label', '');
+  const steamSegments = el('div', 'steam-segments');
+  const lockPips = el('div', 'lock-pips');
+  const lockLabel = el('div', 'gauge-label', '');
+  const panel = el('section', 'hud-panel hud-score', [
+    el('div', 'hud-crest', 'SWITCHBACK'),
+    score,
+    el('div', 'score-row', [best, ball]),
+    nextLabel,
+    el('div', 'bar', [nextFill]),
+    steamLabel,
+    steamSegments,
+    lockLabel,
+    lockPips,
+  ]);
+  panel.setAttribute('aria-label', 'Score, steam pressure and locks');
+  host.append(panel);
+  let segmentCount = -1;
+  let pipCount = -1;
+
+  function rebuild(container, count, className) {
+    container.replaceChildren(...Array.from({ length: count }, () => el('span', className)));
+  }
+
+  return {
+    panel,
+    update(snap) {
+      if (!snap) return;
+      setText(score, formatScore(snap.score));
+      const lb = snap.leaderboard ?? {};
+      setText(best, `BEST ${formatScore(Math.max(lb.bestScore ?? 0, snap.score))}`);
+      const next = lb.nextTarget;
+      if (next) {
+        setText(nextLabel, `NEXT ${next.title ?? next.initials} · ${formatScore(next.score)}`);
+        nextFill.style.width = `${Math.min(100, (snap.score / next.score) * 100).toFixed(1)}%`;
+      } else {
+        setText(nextLabel, 'TOP CONDUCTOR · NO ONE AHEAD');
+        nextFill.style.width = '100%';
+      }
+      const balls = snap.ballsPerMatch ?? 3;
+      setText(ball, snap.phase === 'attract' ? 'INSERT COIN' : `BALL ${Math.min(snap.ballNumber || 1, balls)}/${balls}`);
+      const steam = snap.steam ?? { bars: 0, maxBars: 6, multiplier: 1 };
+      if (segmentCount !== steam.maxBars) {
+        segmentCount = steam.maxBars;
+        rebuild(steamSegments, segmentCount, 'steam-seg');
+      }
+      [...steamSegments.children].forEach((seg, i) => seg.classList.toggle('on', i < steam.bars));
+      setText(steamLabel, `STEAM PRESSURE ×${steam.multiplier}${steam.bleeding ? ' · VENTING' : ''}`);
+      const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
+      if (pipCount !== rh.carsNeeded) {
+        pipCount = rh.carsNeeded;
+        rebuild(lockPips, pipCount, 'lock-pip');
+      }
+      [...lockPips.children].forEach((pip, i) => {
+        pip.classList.toggle('on', i < rh.lockedCars);
+        pip.classList.toggle('ready', i === rh.lockedCars && Boolean(rh.lockQualified));
+      });
+      setText(lockLabel, rh.lockQualified ? `ROUNDHOUSE LOCK IS LIT · ${rh.lockedCars}/${rh.carsNeeded}` : `ROUNDHOUSE CARS ${rh.lockedCars}/${rh.carsNeeded}`);
+    },
+  };
+}

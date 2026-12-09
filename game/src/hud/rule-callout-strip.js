@@ -1,0 +1,80 @@
+// Two strips. The headline banner at the top of the frame names what is happening right now in
+// one big line (follow the headlamp, a switchback, a bridge save, multiball, a game over), built
+// from the live snapshot so its numbers are always real. The rule strip along the bottom states
+// the table's one rule and its scope, with every count taken from the table and mode definitions.
+import { DROP_BANKS, POP_BUMPERS, RAMPS, SHOTS } from '../table/switchback-table-layout.js';
+import { ALPINE_ROUTES } from '../modes/route-catalog-six-lines.js';
+import { PRACTICE_DRILLS } from '../modes/twelve-practice-shot-drills.js';
+import { TABLE_CHALLENGES } from '../modes/sixteen-table-challenges.js';
+import { el, formatScore, setText } from './giant-score-and-best.js';
+
+export const THE_RULE = 'EVERY RAMP TURNS THE TURNTABLE — FOLLOW THE HEADLAMP TO BUILD STEAM, BURN STEAM TO SAVE YOUR BALL';
+const RECENT_SECONDS = 3;
+
+/** The scope line, counted from the definitions (multiball ball count passed in from the rules). */
+export function scopeLine(multiballBalls) {
+  const targets = DROP_BANKS.steam.length + DROP_BANKS.rail.length;
+  return [
+    `${RAMPS.length} CROSSING 3D RAMPS`,
+    `${SHOTS.length} LIT SHOTS`,
+    `${ALPINE_ROUTES.length} ALPINE ROUTES`,
+    `${POP_BUMPERS.length} STEAM BUMPERS`,
+    `${targets} DROP TARGETS`,
+    `${multiballBalls}-BALL MULTIBALL`,
+    `${PRACTICE_DRILLS.length} DRILLS`,
+    `${TABLE_CHALLENGES.length} CHALLENGES`,
+  ].join(' · ');
+}
+
+function recentCallout(snap, codes) {
+  const now = snap.elapsed ?? 0;
+  return (snap.callouts ?? []).find((c) => codes.includes(c.code) && now - (c.time ?? -99) <= RECENT_SECONDS) ?? null;
+}
+
+/**
+ * The headline for this moment. `focus` (from the screenshot stager or a mode) picks which story
+ * to tell when several are true; otherwise the most urgent live event wins.
+ */
+export function headlineFor(snap, focus = null) {
+  if (!snap) return '';
+  const mult = snap.steam?.multiplier ?? 1;
+  const lit = snap.headlamp?.litShotLabel ?? '';
+  const multiball = `EXPRESS MULTIBALL · JACKPOT ×${mult}`;
+  const bridge = `BRIDGE SAVE −${snap.bridge?.steamCost ?? 2} STEAM`;
+  const switchback = `SWITCHBACK! STEAM ×${mult}`;
+  const follow = `FOLLOW THE HEADLAMP · ${lit} ×${mult}`;
+  if (focus === 'multiball') return multiball;
+  if (focus === 'bridge-save') return bridge;
+  if (focus === 'switchback') return switchback;
+  if (focus === 'cover') return follow;
+  if (snap.phase === 'game-over') return `FINAL SCORE ${formatScore(snap.score)}`;
+  if (snap.phase === 'attract') return 'PRESS ENTER TO RIDE THE SWITCHBACK';
+  if (snap.tilt?.tilted) return 'TILT — BALL LOST';
+  if (snap.multiball?.active) return multiball;
+  if (snap.bridge?.active || recentCallout(snap, ['bridge-save'])) return bridge;
+  if (snap.headlamp?.turning || recentCallout(snap, ['lit-shot'])) return switchback;
+  const big = recentCallout(snap, ['car-locked', 'route-complete', 'super-jackpot', 'skill-shot', 'wizard-start']);
+  if (big) return big.title;
+  return follow;
+}
+
+/** The headline banner and the bottom rule strip, appended to `host`. */
+export function createCalloutStrips(host, { multiballBalls = 3 } = {}) {
+  const headline = el('div', 'headline', '');
+  headline.setAttribute('role', 'status');
+  const sub = el('div', 'headline-sub', '');
+  const banner = el('div', 'headline-banner', [headline, sub]);
+  const strip = el('footer', 'rule-strip', [el('strong', 'rule-text', THE_RULE), el('span', 'rule-scope', scopeLine(multiballBalls))]);
+  host.append(banner, strip);
+
+  return {
+    update(snap, focus = null) {
+      const text = headlineFor(snap, focus);
+      setText(headline, text);
+      banner.hidden = text === '';
+      const c = snap?.callouts?.[0];
+      const fresh = c && (snap.elapsed ?? 0) - (c.time ?? -99) <= RECENT_SECONDS && c.title !== text;
+      setText(sub, fresh ? `${c.title}${c.points ? ` +${formatScore(c.points)}` : ''}` : '');
+    },
+  };
+}
