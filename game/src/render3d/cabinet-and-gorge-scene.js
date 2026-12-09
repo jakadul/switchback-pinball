@@ -158,6 +158,104 @@ function gorgeValley(rand) {
   return group;
 }
 
+/** A snow-dusted pine grove: a cluster of layered cones around (x, z) standing on height y. */
+function pineGrove(group, rand, x, y, z, count, materials) {
+  for (let i = 0; i < count; i += 1) {
+    const s = 0.55 + rand() * 0.75;
+    const px = x + (rand() - 0.5) * 2.6;
+    const pz = z + (rand() - 0.5) * 2.6;
+    for (let tier = 0; tier < 3; tier += 1) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry((0.55 - tier * 0.14) * s, 0.8 * s, 7), materials.pine);
+      cone.position.set(px, y + (0.4 + tier * 0.42) * s, pz);
+      group.add(cone);
+    }
+    const snow = new THREE.Mesh(new THREE.ConeGeometry(0.17 * s, 0.32 * s, 7), materials.snow);
+    snow.position.set(px, y + 1.48 * s, pz);
+    group.add(snow);
+  }
+}
+
+/** A distant railway crossing the valley wall: a timber trestle or a stone arch viaduct, in silhouette. */
+function distantBridge(group, x, y, z, length, arched, material) {
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, length), material);
+  deck.position.set(x, y, z);
+  group.add(deck);
+  const spans = Math.floor(length / 1.4);
+  for (let i = 0; i <= spans; i += 1) {
+    const pz = z - length / 2 + (i * length) / spans;
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, y + 1.6, arched ? 0.32 : 0.08), material);
+    leg.position.set(x, (y - 1.6) / 2, pz);
+    group.add(leg);
+    if (arched && i < spans) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(length / spans / 2, 0.08, 5, 10, Math.PI), material);
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(x, y - 0.75, pz + length / spans / 2);
+      group.add(arch);
+    } else if (!arched && i < spans) {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.05, Math.hypot(1.4, y + 1.6), 0.05), material);
+      brace.position.set(x, (y - 1.6) / 2, pz + 0.7);
+      brace.rotation.x = Math.atan2(1.4, y + 1.6);
+      group.add(brace);
+    }
+  }
+}
+
+/**
+ * The landmarks along both valley flanks, kept darker and softer than the lit playfield so the
+ * table stays the bright focus: pine groves, distant timber and stone railway bridges, amber
+ * railway signal lanterns on posts, and a band of rose mist along the valley floor.
+ */
+function valleyLandmarks(rand) {
+  const group = new THREE.Group();
+  const materials = {
+    pine: new THREE.MeshLambertMaterial({ color: 0x2c6a4c, emissive: 0x0e2418 }),
+    snow: new THREE.MeshLambertMaterial({ color: 0xfff0f4, emissive: 0x4a3a50 }),
+  };
+  for (const side of [-1, 1]) {
+    pineGrove(group, rand, side * 4.6, -0.2, 4.5, 6, materials);
+    pineGrove(group, rand, side * 5.4, 0.1, -1.5, 7, materials);
+    pineGrove(group, rand, side * 9.5, 1.4, -6, 8, materials);
+    pineGrove(group, rand, side * 13.5, 2.9, -14, 9, materials);
+  }
+  const timber = new THREE.MeshLambertMaterial({ color: 0x4a2a1e, emissive: 0x1a0c08 });
+  const stone = new THREE.MeshLambertMaterial({ color: 0x8a6a8a, emissive: 0x241828 });
+  distantBridge(group, -11.5, 2.6, -16, 9, false, timber);
+  distantBridge(group, 11.5, 2.8, -18, 10, true, stone);
+  const lampTex = paintedTexture(32, 32, (g) => {
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,244,200,1)');
+    grad.addColorStop(0.3, 'rgba(255,184,74,0.85)');
+    grad.addColorStop(1, 'rgba(255,140,40,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+  });
+  const lampMat = new THREE.SpriteMaterial({ map: lampTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const postMat = new THREE.MeshLambertMaterial({ color: 0x2a2030 });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i += 1) {
+      const x = side * (4.2 + i * 0.25);
+      const z = 5.5 - i * 3.4;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.1, 6), postMat);
+      post.position.set(x, -0.95 + 0.55, z);
+      const lamp = new THREE.Sprite(lampMat);
+      lamp.position.set(x, 0.2, z);
+      lamp.scale.setScalar(0.55);
+      group.add(post, lamp);
+    }
+    // Lanterns strung along the distant bridges.
+    for (let i = 0; i < 6; i += 1) {
+      const lamp = new THREE.Sprite(lampMat);
+      lamp.position.set(side * 11.5, side < 0 ? 2.8 : 3.0, (side < 0 ? -16 : -18) - 4 + i * 1.6);
+      lamp.scale.setScalar(0.4);
+      group.add(lamp);
+    }
+  }
+  const mist = new THREE.Mesh(new THREE.PlaneGeometry(80, 3.2), new THREE.MeshBasicMaterial({ color: 0xffb0c0, transparent: true, opacity: 0.16, depthWrite: false, fog: false }));
+  mist.position.set(0, -0.2, -24);
+  group.add(mist);
+  return group;
+}
+
 function drainPlaqueTexture() {
   return paintedTexture(512, 96, (g, w, h) => {
     g.fillStyle = '#d8a548';
@@ -299,6 +397,7 @@ export function createStage(canvas) {
   scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x2f5a58, snow: 0xf4ece6, snowLine: 0.7 }));
   scene.add(pines(rand, 70, 18, -8, 0x1f4d3a));
   scene.add(gorgeValley(rand));
+  scene.add(valleyLandmarks(rand));
   const root = new THREE.Group();
   scene.add(root);
   const cabinet = buildCabinet(root);

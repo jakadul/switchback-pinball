@@ -14,7 +14,9 @@ const COVER_MIN_SCORE = 300_000;
 const COVER_LOCKS = 2;
 const MAX_SHOTS = 18;
 const RAMP_IDS = ['trestle', 'viaduct'];
-const COVER_BALL_OUTSET = 16.5; // stop once the ball has crossed over and rides the open outer side of the table
+const CATCH_SPEED = 210;
+const COVER_ROUTES = 2;
+const COVER_CLIMB_Z = 4.5; // stop the cover ball mid-climb on the viaduct's open right-hand side
 
 function stepUntil(rules, done, maxTicks = 720) {
   for (let i = 0; i < maxTicks; i += 1) if (done(rules.stepFixed())) return true;
@@ -81,10 +83,29 @@ function cradleAndCatch(rules) {
   rules.setFlipper('left', true);
   placeBall(ball, 5.5, 26, 0, -80);
   for (let i = 0; i < 300; i += 1) rules.stepFixed();
-  placeBall(ball, 17.5, 30, 2, -230);
+  // Fire the ball straight down the raised bat's surface normal: the still, held rubber deadens
+  // it, which the flipper physics reports as a live catch.
+  const bat = rules.physics.flippers.get('left');
+  const nx = -Math.sin(bat.angle);
+  const ny = Math.cos(bat.angle);
+  const cx = bat.x + Math.cos(bat.angle) * bat.length * 0.5;
+  const cy = bat.y + Math.sin(bat.angle) * bat.length * 0.5;
+  placeBall(ball, cx + nx * 9, cy + ny * 9, -nx * CATCH_SPEED, -ny * CATCH_SPEED);
   for (let i = 0; i < 200; i += 1) rules.stepFixed();
   rules.setFlipper('left', false);
   for (let i = 0; i < 6; i += 1) rules.stepFixed();
+}
+
+/** Ride Alpine Routes honestly: shoot each active route's current step until `count` are complete. */
+function completeRoutes(rules, count) {
+  for (let shots = 0; shots < MAX_SHOTS; shots += 1) {
+    const routes = rules.getSnapshot().routes;
+    if (routes.completedCount >= count) return true;
+    const step = routes.activeRoute?.currentStep;
+    if (step && step.kind !== 'shot') return false;
+    playShot(rules, step ? step.target : 'trestle'); // a ramp shot departs the next route
+  }
+  return false;
 }
 
 /**
@@ -96,6 +117,7 @@ function stageCover(seed) {
   const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
   startPlaying(rules, seed);
   cradleAndCatch(rules);
+  completeRoutes(rules, COVER_ROUTES);
   for (let lock = 0; lock < COVER_LOCKS; lock += 1) {
     clearSteamBank(rules);
     keepAlive(rules, 160);
@@ -104,18 +126,34 @@ function stageCover(seed) {
   for (let shots = 0; shots < MAX_SHOTS; shots += 1) {
     const s = rules.getSnapshot();
     const ready = s.steam.multiplier >= COVER_MIN_STEAM && s.score >= COVER_MIN_SCORE;
-    if (ready && RAMP_IDS.includes(s.headlamp.litShotId)) break;
+    if (ready) break;
     const lit = s.headlamp.litShotId;
     playShot(rules, lit === 'roundhouse' && s.roundhouse.lockedCars >= COVER_LOCKS ? 'trestle' : lit);
   }
   const ball = primary(rules);
   if (ball) {
-    // Climb the ramp that is NOT lit, so the headlamp beam visibly lands on the other, lit one.
-    const lit = rules.getSnapshot().headlamp.litShotId;
-    const e = SHOT_ENTRIES[lit === 'viaduct' ? 'trestle' : 'viaduct'];
+    const e = SHOT_ENTRIES.viaduct;
     placeBall(ball, e.x, e.y, e.vx, e.vy);
-    stepUntil(rules, () => ball.ramp !== null && ball.ramp.passedApex && Math.abs(ball.x - TABLE.centerX) > COVER_BALL_OUTSET, 480);
+    stepUntil(rules, () => ball.ramp !== null && !ball.ramp.passedApex && ball.z > COVER_CLIMB_Z, 480);
   }
+  return rules;
+}
+
+/**
+ * The switchback: make the Timber Trestle (the turntable swings to light the viaduct), then fire
+ * straight up the Stone Viaduct and stop the clock on its open right-hand climb, mid-swing.
+ */
+function stageSwitchback(seed) {
+  const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
+  startPlaying(rules, seed);
+  const ball = primary(rules);
+  if (!ball) return rules;
+  const trestle = SHOT_ENTRIES.trestle;
+  placeBall(ball, trestle.x, trestle.y, trestle.vx, trestle.vy);
+  stepUntil(rules, trestle.until, 720);
+  const viaduct = SHOT_ENTRIES.viaduct;
+  placeBall(ball, viaduct.x, viaduct.y, viaduct.vx, viaduct.vy);
+  stepUntil(rules, () => ball.ramp !== null && ball.z > COVER_CLIMB_Z, 480);
   return rules;
 }
 
@@ -136,6 +174,7 @@ export function stageShot(name, seed = 1) {
   let rules;
   if (shot === 'cover') rules = stageCover(seed);
   else if (shot === 'bridge-save') rules = stageBridgeSave(seed);
+  else if (shot === 'switchback') rules = stageSwitchback(seed);
   else rules = buildScenario(shot, { seed });
   rules.setPaused(true);
   const camera = { cover: 'cover', switchback: 'switchback', 'bridge-save': 'bridge-save', multiball: 'multiball', end: 'end' }[shot];
