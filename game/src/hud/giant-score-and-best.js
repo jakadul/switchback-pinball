@@ -30,7 +30,7 @@ const SCORE_CSS = `
   .hud-score { left: 6px; top: 6px; width: 164px; min-width: 0; padding: 7px 8px; font-size: 12px; }
   .hud-score .hud-crest { font-size: 12px; letter-spacing: 0.22em; }
   .hud-score .score-value { font-size: 32px; overflow: hidden; }
-  .hud-score .score-value.long { font-size: 28px; }
+  .hud-score .score-value.long { font-size: 23.5px; letter-spacing: -0.5px; }
   .hud-score .score-row { font-size: 11.5px; margin: 1px 0 3px; }
   .hud-score .score-next-label { white-space: pre-line; }
   .hud-score .score-next-label, .hud-score .gauge-label { font-size: 11px; margin-top: 4px; line-height: 1.2; }

@@ -216,7 +216,9 @@ function popupsFor(shot, rules, scores) {
   const out = [];
   if (shot === 'cover') {
     const lit = SHOTS.find((x) => x.id === s.headlamp.litShotId);
-    if (lit) out.push({ text: `${lit.label.split(' ').pop()} +${fmt(scaleBySteam(SCORE_VALUES.litShotBase, mult))} ×${mult}`, tone: 'green', x: lit.signal.x, y: lit.signal.y + 4, z: 14 });
+    // A compact badge in the open space beside the climbing ball, clear of the locomotive and domes.
+    const anchor = ball ? { x: Math.min(ball.x + 7, TABLE.playWidth - 4), y: ball.y - 6, z: 6 } : { x: lit?.signal.x ?? TABLE.centerX, y: 46, z: 6 };
+    if (lit) out.push({ text: `${lit.label.split(' ').pop()} +${fmt(scaleBySteam(SCORE_VALUES.litShotBase, mult))} ×${mult}`, tone: 'green', size: 'sm', ...anchor });
     const dome = POP_BUMPERS.find((d) => d.id === scores.lastDome);
     if (dome && scores.lastDomePoints) out.push({ text: `+${fmt(scores.lastDomePoints)}`, tone: 'gold', x: dome.x, y: dome.y + 3, z: 12 });
   } else if (shot === 'switchback' && ball && scores.shotPoints) {

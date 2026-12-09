@@ -12,8 +12,9 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Camera presets: eye position, look-at point and vertical field of view. */
 export const CAMERA_PRESETS = Object.freeze({
   // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
-  cover: { eye: v(0, 7.1, 8.4), look: v(0, -1.35, -0.78), fov: 54 },
-  play: { eye: v(0, 7.1, 8.4), look: v(0, -1.35, -0.78), fov: 54 },
+  // A high arcade broadcast angle: the cabinet stays a broad rectangle, flippers and drain in front.
+  cover: { eye: v(0, 10.6, 9.6), look: v(0, -1.0, -0.66), fov: 46.5 },
+  play: { eye: v(0, 10.6, 9.6), look: v(0, -1.0, -0.66), fov: 46.5 },
   // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.
   multiball: { eye: v(3.6, 7.2, 6.6), look: v(-0.3, -0.2, -1.1), fov: 48 },
   // Locomotive, headlamp cone, the domes and a ramp-riding ball together.

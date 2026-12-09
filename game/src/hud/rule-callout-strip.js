@@ -25,6 +25,7 @@ const STRIP_CSS = `
 
 const POPUP_CSS = `
   .popup { position: absolute; transform: translate(-50%, -100%); padding: 3px 12px 4px; border-radius: 999px; border: 2px solid #ffd27a; font-size: 22px; font-weight: 900; white-space: nowrap; letter-spacing: 0.01em; box-shadow: 0 4px 14px rgba(10, 4, 20, 0.55); pointer-events: none; }
+  .popup[data-size="sm"] { font-size: 16px; padding: 5px 12px; border-width: 1.5px; }
   .popup[data-tone="gold"] { background: #8a1a1a; color: #ffe9a8; }
   .popup[data-tone="green"] { background: #0f4a2a; color: #b9ffd2; border-color: #39ff7a; }
   .popup[data-tone="jackpot"] { background: #8a1a1a; color: #ffe9a8; font-size: 30px; padding: 4px 18px 6px; }
@@ -44,7 +45,10 @@ export function createPlayfieldPopups(host) {
     /** Replace the badges: [{ text, tone: 'gold'|'green'|'jackpot', x, y, z }]. */
     show(list) {
       items = list.map((p) => ({ ...p, node: el('div', 'popup', p.text) }));
-      items.forEach((p) => { p.node.dataset.tone = p.tone ?? 'gold'; });
+      items.forEach((p) => {
+        p.node.dataset.tone = p.tone ?? 'gold';
+        if (p.size) p.node.dataset.size = p.size;
+      });
       layer.replaceChildren(...items.map((p) => p.node));
     },
     update(camera) {
