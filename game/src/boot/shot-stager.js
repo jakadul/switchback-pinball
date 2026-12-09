@@ -5,7 +5,6 @@
 // The switchback and bridge-save scenes are shown as real replays: the scene is played once
 // while its control inputs are recorded to tape, then played again on a fresh match with the
 // tape supplying those inputs, so the REPLAY header's input counts are the tape's own.
-import { buildScenario } from '../modes/deterministic-shot-scenarios.js';
 import { createGameRules } from '../modes/match-state-machine.js';
 import { placeBall } from '../physics/ball-with-real-weight.js';
 import { TABLE } from '../core/math-and-constants.js';
@@ -150,6 +149,53 @@ function stageMultiball(seed) {
   return scene;
 }
 
+const END_MIN_SCORE = 2_600_000;
+const END_MAX_SHOTS = 24;
+
+/**
+ * End of the line: a heroic 1-ball match played honestly through real ball control, two Alpine
+ * Routes, the Summit Spiral wireform, Coal Bunker Saucer, a real Burn-Steam Brass Bridge save,
+ * and Top-5 Conductor scoring, then drained naturally through the Canyon Drain and tallied to Game Over.
+ */
+function stageEnd(seed) {
+  const rules = createGameRules(null, { seed, ballsPerMatch: 1 });
+  const scene = { rules, act: createActor(rules), scores: watchScores(rules) };
+  const { act } = scene;
+  startPlaying(act, seed, 1);
+  cradleAndCatch(act);
+  completeRoutes(rules, 2);
+  playShot(rules, 'summitSpiral');
+  playShot(rules, 'coal-bunker', 1);
+  for (let shots = 0; shots < 10 && rules.getSnapshot().steam.multiplier < 4; shots += 1) {
+    const lit = rules.getSnapshot().headlamp.litShotId;
+    playShot(rules, SHOT_ENTRIES[lit] && lit !== 'roundhouse' ? lit : 'trestle');
+  }
+  const bridgeBall = primary(rules);
+  if (bridgeBall) {
+    placeBall(bridgeBall, TABLE.centerX, 24, 0, -95);
+    act(() => rules.burnSteamBridge());
+    stepUntil(rules, sawEvent('bridge-save'), 1.5);
+    stepFor(rules, 0.1);
+  }
+  for (let shots = 0; shots < END_MAX_SHOTS; shots += 1) {
+    const s = rules.getSnapshot();
+    if (s.score >= END_MIN_SCORE) break;
+    const lit = s.headlamp.litShotId;
+    playShot(rules, SHOT_ENTRIES[lit] && lit !== 'roundhouse' ? lit : 'trestle');
+    if (shots % 3 === 1) popDome(rules, 'dome-summit');
+  }
+  // Let opening ball-save and active Brass Bridge expire cleanly before draining naturally.
+  for (let i = 0; i < 40; i += 1) {
+    const s = rules.getSnapshot();
+    if (!s.tilt.ballSaveActive && !s.bridge.active) break;
+    keepAlive(rules, 0.5);
+  }
+  const ball = primary(rules);
+  if (ball) placeBall(ball, TABLE.centerX, 20, 0, -160);
+  stepUntil(rules, () => rules.getSnapshot().phase === 'game-over', 12);
+  return scene;
+}
+
 /**
  * Build the named scene. Returns the live rules, the camera preset to frame it, the headline
  * focus for the HUD and the floating badges. Unknown names fall back to the cover.
@@ -162,7 +208,7 @@ export function stageShot(name, seed = 1) {
   else if (shot === 'bridge-save') scene = asReplay(seed, playBridgeSave);
   else if (shot === 'bonus') scene = stageBonus(seed);
   else if (shot === 'multiball') scene = stageMultiball(seed);
-  else scene = { rules: buildScenario('end', { seed }), scores: {} };
+  else scene = stageEnd(seed);
   const { rules } = scene;
   rules.setPaused(true);
   const popups = popupsFor(shot, rules, scene.scores ?? {});

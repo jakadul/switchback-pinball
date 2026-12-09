@@ -13,8 +13,8 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 export const CAMERA_PRESETS = Object.freeze({
   // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
   // A high arcade broadcast angle: the cabinet stays a broad rectangle, flippers and drain in front.
-  cover: { eye: v(0, 10.3, 9.0), look: v(0, -1.0, 0.08), fov: 44 },
-  play: { eye: v(0, 10.3, 9.0), look: v(0, -1.0, 0.08), fov: 44 },
+  cover: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.36), fov: 44.5 },
+  play: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.36), fov: 44.5 },
   // The whole lit table behind the bonus ticket.
   bonus: { eye: v(0, 11.5, 8.6), look: v(0, -0.6, -0.4), fov: 46 },
   // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.

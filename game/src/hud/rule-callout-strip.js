@@ -14,13 +14,13 @@ const RECENT_SECONDS = 3;
 // The banner lives only in the centre safe zone between the two side panels; one line, always.
 const STRIP_CSS = `
   .headline-banner { left: 232px; right: 232px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
-  .headline { font-size: clamp(22px, 2.5vw, 30px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .headline { font-size: clamp(18px, 2.3vw, 29px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .headline-sub { font-size: 12.5px; white-space: nowrap; overflow: hidden; }
-  .rule-strip { height: 60px; box-sizing: border-box; padding: 4px 10px 5px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 1px; border-top: 3px solid #d8a548; background: linear-gradient(180deg, rgba(34, 24, 62, 0.96), rgba(18, 12, 36, 0.98)); }
+  .rule-strip { height: 54px; box-sizing: border-box; padding: 3px 8px 4px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; border-top: 3px solid #d8a548; background: linear-gradient(180deg, rgba(34, 24, 62, 0.96), rgba(18, 12, 36, 0.98)); }
   .rule-strip > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; line-height: 1.25; text-align: center; }
   .rule-strip .rule-text { font-size: clamp(9px, 1.2vw, 12.5px); color: var(--gold); }
   .rule-strip .rule-scope { font-size: clamp(8px, 1.1vw, 11px); color: #ffffff; }
-  .rule-strip .rule-depth { font-size: clamp(7.5px, 1.04vw, 10.5px); color: #f6dcb8; }
+  .rule-strip .rule-depth { font-size: clamp(7.2px, 0.96vw, 9.8px); color: #f6dcb8; }
   .replay-pill { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); padding: 3px 12px 5px; border-radius: 8px; background: rgba(20, 10, 18, 0.9); border: 1.5px solid #d8a548; font-size: 11.5px; font-weight: 800; color: var(--cream); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .replay-pill .dot { color: #ff3b30; }
   .replay-pill .rp-bar { height: 3px; margin-top: 3px; background: rgba(255, 255, 255, 0.15); border-radius: 2px; overflow: hidden; }
@@ -85,7 +85,7 @@ export function createPlayfieldPopups(host) {
 export function scopeLines(c = TABLE_SCOPE_COUNTS) {
   return [
     `${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} NAMED SHOTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUP TARGETS · ${c.physicsHz} Hz PHYSICS`,
-    `${c.routes} ROUTE LEGS (${c.routeLines} LINES) · ${c.multiballs} MULTIBALLS · ${c.wizards} WIZARD MODES · ${c.combos} NAMED COMBOS · ${c.stationAwards} STATION AWARDS · ${c.bonusMaxX}× BONUS · ${c.conductorRanks} RANKS · ${c.trophies} TROPHIES · ${c.drills} DRILLS · ${c.physicsHz} Hz REPLAY TAPE`,
+    `${c.routes} ROUTES (${c.routeLines} LINES) · ${c.multiballs} MULTIBALLS · ${c.wizards} WIZARDS · ${c.combos} COMBOS · ${c.stationAwards} AWARDS · ${c.bonusMaxX}× BONUS · ${c.conductorRanks} RANKS · ${c.trophies} TROPHIES · ${c.drills} DRILLS · ${c.physicsHz} Hz REPLAY TAPE`,
   ];
 }
 

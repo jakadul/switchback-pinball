@@ -55,7 +55,7 @@ export function popupsFor(shot, rules, scores) {
       tone: 'hero',
       text: `${shotLabel(litId)} +${fmt(scaleBySteam(SCORE_VALUES.litShotBase, mult))}`,
       sub: `FOLLOW THE HEADLAMP · ×${mult} STEAM`,
-      screen: { x: 0.5, y: 0.62 },
+      screen: { x: 0.5, y: 0.655 },
     });
     const dome = POP_BUMPERS.find((d) => d.id === scores.lastDome);
     if (dome && scores.lastDomePoints) out.push({ text: `+${fmt(scores.lastDomePoints)}`, tone: 'gold', size: 'sm', x: dome.x, y: dome.y + 3, z: 12 });

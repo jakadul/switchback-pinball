@@ -32,7 +32,7 @@ const SCORE_CSS = `
   .hud-score .score-value { font-size: 34px; overflow: hidden; }
   .hud-score .score-value.long { font-size: 26px; letter-spacing: -0.3px; }
   .hud-score .status-rows { margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255, 210, 122, 0.3); display: grid; gap: 1px; }
-  .hud-score .status-row { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .hud-score .status-row { font-size: 10.5px; line-height: 1.2; white-space: normal; overflow: hidden; }
   .hud-score .status-row b { color: var(--gold); }
   .hud-score .score-row { font-size: 11.5px; margin: 1px 0 3px; }
   .hud-score .score-next-label { white-space: pre-line; }
