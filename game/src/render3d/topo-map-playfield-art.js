@@ -34,9 +34,10 @@ function paintTerrain(g, rand) {
   const grad = g.createLinearGradient(0, 0, 0, PX_H);
   grad.addColorStop(0, '#e6d6e6'); // snowfields at the top, tinted by the dusk
   grad.addColorStop(0.16, '#a9c27a');
-  grad.addColorStop(0.45, '#6fa64e');
-  grad.addColorStop(0.8, '#c2923e');
-  grad.addColorStop(1, '#a85a30');
+  grad.addColorStop(0.42, '#5e9e46'); // emerald alpine meadow
+  grad.addColorStop(0.66, '#3f8a44');
+  grad.addColorStop(0.86, '#c97a3a'); // warm sunlit canyon rock
+  grad.addColorStop(1, '#9a4a28');
   g.fillStyle = grad;
   g.fillRect(0, 0, PX_W, PX_H);
   // Contour lines: rings of a few hills, wobbling, in alternating warm tones.
@@ -72,6 +73,8 @@ function paintRiver(g, rand) {
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
   };
+  stroke(132, '#8a7a6a'); // painted stone embankments
+  stroke(118, '#b8a48a');
   stroke(110, '#2f7f8a'); // riverbank shade
   stroke(84, '#3fb6c9');
   stroke(36, '#7fe3ee');
@@ -123,8 +126,72 @@ function plaque(g, text, x, y, w, h, bg = '#2a1408', fg = '#ffd27a') {
   g.fillText(text, x, y + 2);
 }
 
+/** Where the lower-playfield compass medallion and the steam-multiplier arc sit (table cm). */
+export const MEDALLION = Object.freeze({ x: TABLE.centerX, y: 38.6, ringRadius: 5.4, insertRadius: 1.35, hubRadius: 2.0 });
+export const MULTIPLIER_ARC = Object.freeze({ y: 21.6, xs: [17.9, 21.1, 24.3, 27.5, 30.7], rise: 0.9, radius: 1.25 });
+
+/**
+ * The Alpine Route compass painted under its lit inserts: a dark brass-rimmed disc, six spokes
+ * out to the six route medallions, a compass star around the WIZARD hub, and the brass bed of
+ * the steam-multiplier arc above the flippers.
+ */
+function paintCompass(g) {
+  const cx = px(MEDALLION.x);
+  const cy = py(MEDALLION.y);
+  const r = px(MEDALLION.ringRadius + MEDALLION.insertRadius + 0.9);
+  g.fillStyle = 'rgba(30, 18, 48, 0.88)';
+  g.strokeStyle = '#d8a548';
+  g.lineWidth = 10;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(cx, cy, r - 16, 0, Math.PI * 2);
+  g.stroke();
+  for (let i = 0; i < 6; i += 1) {
+    const a = Math.PI / 2 + (i * Math.PI) / 3;
+    g.strokeStyle = '#d8a548';
+    g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(a) * px(MEDALLION.ringRadius), cy - Math.sin(a) * px(MEDALLION.ringRadius));
+    g.stroke();
+  }
+  g.fillStyle = '#ffd27a';
+  g.beginPath();
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i * Math.PI) / 8;
+    const rr = i % 2 === 0 ? px(MEDALLION.hubRadius + 1.6) : px(MEDALLION.hubRadius + 0.3);
+    g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath();
+  g.fill();
+  const arcY = py(MULTIPLIER_ARC.y);
+  g.fillStyle = 'rgba(30, 18, 48, 0.85)';
+  g.strokeStyle = '#d8a548';
+  g.lineWidth = 6;
+  g.beginPath();
+  g.roundRect(px(MULTIPLIER_ARC.xs[0] - 2), arcY - px(2.6), px(MULTIPLIER_ARC.xs[4] - MULTIPLIER_ARC.xs[0] + 4), px(4.2), 40);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffd27a';
+  g.font = '900 30px Georgia, serif';
+  g.textAlign = 'center';
+  g.fillText('STEAM MULTIPLIER', px(TABLE.centerX), arcY + px(2.6) + 30);
+}
+
+/** A bold named plaque at every shot's entrance: the shot names read at thumbnail size. */
+function paintShotPlaques(g) {
+  for (const shot of SHOTS) {
+    if (shot.scoop) continue; // the Roundhouse is named on the S-T-E-A-M plaque in front of it
+    plaque(g, shot.label, px(shot.signal.x), py(shot.signal.y + 2.9), 172, 36, '#1f3a2a', '#7dffb0');
+  }
+}
+
 function paintLegends(g) {
-  plaque(g, 'S · T · E · A · M', px(TABLE.centerX), py(DROP_BANKS.steam[0].ay - 3.2), 360, 54);
+  plaque(g, 'S·T·E·A·M → ROUNDHOUSE LOCK', px(TABLE.centerX), py(DROP_BANKS.steam[0].ay - 3.2), 470, 50);
   plaque(g, 'R·A·I·L', px(9.2), py(70), 150, 46);
   plaque(g, 'BRIDGE SAVE', px(TABLE.centerX), py(DRAIN.bridge.y + 6.5), 300, 56, '#c8202a', '#fff4e0');
   plaque(g, 'KICKBACK', px(2.6), py(36), 110, 34, '#1f4d3a', '#39ff7a');
@@ -134,7 +201,7 @@ function paintLegends(g) {
   g.fillStyle = '#5a2f6e';
   g.textAlign = 'center';
   g.fillText(letters.split('').join(' '), px(TABLE.centerX), py(96));
-  plaque(g, 'EVERY RAMP TURNS THE TURNTABLE', px(TABLE.centerX), py(31), 640, 46, '#2a1f4a', '#ffd27a');
+  plaque(g, 'EVERY RAMP TURNS THE TURNTABLE', px(TABLE.centerX), py(27.4), 640, 46, '#2a1f4a', '#ffd27a');
 }
 
 /** The playfield mesh with its painted texture, added to `root`. */
@@ -144,6 +211,8 @@ export function createPlayfield(root) {
     paintTerrain(g, rand);
     paintRoutes(g);
     paintRiver(g, rand);
+    paintCompass(g);
+    paintShotPlaques(g);
     paintLegends(g);
   });
   const geo = new THREE.PlaneGeometry(TABLE.width * 0.1, TABLE.length * 0.1);

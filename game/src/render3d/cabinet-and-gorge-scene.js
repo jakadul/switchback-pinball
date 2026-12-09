@@ -345,10 +345,10 @@ function buildCabinet(root) {
   root.add(lockbar, apronBase, under);
   // The Canyon Drain chute in the apron, with its brass plaque facing the player.
   const chute = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.36), new THREE.MeshStandardMaterial({ color: 0x1a2a34, roughness: 0.9 }));
-  chute.position.set(0, 0.3, HALF_L * SCALE - 0.02);
+  chute.position.set(0, 0.3, HALF_L * SCALE - 0.16);
   const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.36), new THREE.MeshStandardMaterial({ map: drainPlaqueTexture(), metalness: 0.5, roughness: 0.35, emissive: 0x3a2408 }));
-  plaque.rotation.x = -Math.PI / 2 + 0.35;
-  plaque.position.set(0, 0.31, HALF_L * SCALE + 0.38);
+  plaque.rotation.x = -Math.PI / 2 + 0.5;
+  plaque.position.set(0, 0.36, HALF_L * SCALE + 0.2);
   root.add(chute, plaque);
   const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 12), brass);
   plunger.rotation.x = Math.PI / 2;

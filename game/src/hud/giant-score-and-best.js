@@ -27,9 +27,15 @@ export function injectStyles(id, css) {
 }
 
 const SCORE_CSS = `
-  .hud-score { width: 204px; min-width: 0; padding: 9px 11px; }
-  .hud-score .score-value { font-size: 34px; overflow: hidden; }
-  .hud-score .score-value.long { font-size: 30px; }
+  .hud-score { left: 6px; top: 6px; width: 164px; min-width: 0; padding: 7px 8px; font-size: 12px; }
+  .hud-score .hud-crest { font-size: 12px; letter-spacing: 0.22em; }
+  .hud-score .score-value { font-size: 32px; overflow: hidden; }
+  .hud-score .score-value.long { font-size: 28px; }
+  .hud-score .score-row { font-size: 11.5px; margin: 1px 0 3px; }
+  .hud-score .score-next-label { white-space: pre-line; }
+  .hud-score .score-next-label, .hud-score .gauge-label { font-size: 11px; margin-top: 4px; line-height: 1.2; }
+  .hud-score .steam-seg { height: 11px; }
+  .hud-score .lock-pip { width: 24px; height: 11px; }
 `;
 
 /** Set text only when it changed (keeps the DOM quiet at 60 fps). */
@@ -80,10 +86,10 @@ export function createScorePanel(host) {
       setText(best, `BEST ${formatScore(Math.max(lb.bestScore ?? 0, snap.score))}`);
       const next = lb.nextTarget;
       if (next) {
-        setText(nextLabel, `NEXT ${next.title ?? next.initials} · ${formatScore(next.score)}`);
+        setText(nextLabel, `NEXT ${next.title ?? next.initials}\n${formatScore(next.score)}`);
         nextFill.style.width = `${Math.min(100, (snap.score / next.score) * 100).toFixed(1)}%`;
       } else {
-        setText(nextLabel, 'TOP CONDUCTOR · NO ONE AHEAD');
+        setText(nextLabel, 'TOP CONDUCTOR\nNO ONE AHEAD');
         nextFill.style.width = '100%';
       }
       const balls = snap.ballsPerMatch ?? 3;
@@ -94,7 +100,7 @@ export function createScorePanel(host) {
         rebuild(steamSegments, segmentCount, 'steam-seg');
       }
       [...steamSegments.children].forEach((seg, i) => seg.classList.toggle('on', i < steam.bars));
-      setText(steamLabel, `STEAM PRESSURE ×${steam.multiplier}${steam.bleeding ? ' · VENTING' : ''}`);
+      setText(steamLabel, `STEAM ×${steam.multiplier}${steam.bleeding ? ' · VENTING' : ''}`);
       const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
       if (pipCount !== rh.carsNeeded) {
         pipCount = rh.carsNeeded;
@@ -104,7 +110,7 @@ export function createScorePanel(host) {
         pip.classList.toggle('on', i < rh.lockedCars);
         pip.classList.toggle('ready', i === rh.lockedCars && Boolean(rh.lockQualified));
       });
-      setText(lockLabel, rh.lockQualified ? `ROUNDHOUSE LOCK IS LIT · ${rh.lockedCars}/${rh.carsNeeded}` : `ROUNDHOUSE CARS ${rh.lockedCars}/${rh.carsNeeded}`);
+      setText(lockLabel, rh.lockQualified ? `LOCK IS LIT · ${rh.lockedCars}/${rh.carsNeeded}` : `ROUNDHOUSE ${rh.lockedCars}/${rh.carsNeeded}`);
     },
   };
 }

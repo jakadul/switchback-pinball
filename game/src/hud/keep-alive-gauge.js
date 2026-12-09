@@ -9,11 +9,13 @@ const BOB_SIZE = 64;
 
 // Sits 8px above the 44px rule strip; compact rows so every line stays fully visible.
 const ALIVE_CSS = `
-  .hud-alive { bottom: 52px; width: 204px; min-width: 0; padding: 8px 11px; }
-  .hud-alive .alive-row { margin-top: 2px; font-size: 13px; }
+  .hud-alive { right: 6px; bottom: 52px; width: 164px; min-width: 0; padding: 7px 8px; }
+  .hud-alive .hud-kicker { font-size: 11px; letter-spacing: 0.1em; }
+  .hud-alive .alive-row { margin-top: 2px; font-size: 11.5px; }
   .hud-alive .tilt-box { margin-top: 3px; }
   .hud-alive .tilt-bob { width: 36px; height: 36px; }
-  .hud-alive .control-line { margin-top: 3px; font-size: 12px; line-height: 1.25; }
+  .hud-alive .tilt-label { font-size: 11px; }
+  .hud-alive .control-line { margin-top: 3px; font-size: 11px; line-height: 1.25; }
 `;
 
 function statusRow(title) {
@@ -56,7 +58,7 @@ function drawBob(ctx, bob) {
 export function createKeepAlivePanel(host) {
   injectStyles('hud-alive-css', ALIVE_CSS);
   const bridge = statusRow('BRIDGE [B]');
-  const kickback = statusRow('LEFT KICKBACK');
+  const kickback = statusRow('KICKBACK');
   const ballSave = statusRow('BALL SAVE');
   const canvas = el('canvas', 'tilt-bob');
   canvas.width = canvas.height = BOB_SIZE;
@@ -80,20 +82,20 @@ export function createKeepAlivePanel(host) {
       if (!snap) return;
       const b = snap.bridge ?? {};
       if (b.active) setStatus(bridge, `UP · ${b.timeLeft.toFixed(1)}s`, b.warning ? 'warn' : 'on');
-      else if (b.readyToBurn) setStatus(bridge, `READY · −${b.steamCost} STEAM`, 'ready');
+      else if (b.readyToBurn) setStatus(bridge, `READY −${b.steamCost}`, 'ready');
       else setStatus(bridge, `NEED ${b.steamCost ?? 2} STEAM`, 'off');
       const k = snap.kickback ?? {};
       if (k.armed) setStatus(kickback, 'ARMED', 'on');
-      else setStatus(kickback, `RELIGHT ${k.orbitsProgress ?? 0}/${k.orbitsNeeded ?? 0} ORBITS`, 'off');
+      else setStatus(kickback, `ORBITS ${k.orbitsProgress ?? 0}/${k.orbitsNeeded ?? 0}`, 'off');
       const t = snap.tilt ?? {};
       if (t.ballSaveActive) setStatus(ballSave, `${t.ballSaveTimer.toFixed(1)}s`, t.ballSaveBlinking ? 'warn' : 'on');
       else setStatus(ballSave, 'OFF', 'off');
       drawBob(ctx, t.bob);
       const totalWarnings = (t.warnings ?? 0) + (t.warningsRemaining ?? 0);
-      setText(tiltLabel, t.tilted ? 'TILT!' : `TILT WARNINGS ${t.warnings ?? 0}/${totalWarnings}`);
+      setText(tiltLabel, t.tilted ? 'TILT!' : `TILT ${t.warnings ?? 0}/${totalWarnings}`);
       tiltLabel.dataset.tone = t.tilted ? 'warn' : 'off';
       const c = snap.control ?? {};
-      setText(control, `CRADLES ${c.cradles ?? 0} · CATCHES ${c.liveCatches ?? 0} · PASSES ${c.postPasses ?? 0}`);
+      setText(control, `CRADLE ${c.cradles ?? 0} · CATCH ${c.liveCatches ?? 0} · PASS ${c.postPasses ?? 0}`);
     },
   };
 }

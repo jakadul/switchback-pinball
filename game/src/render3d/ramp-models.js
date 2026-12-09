@@ -9,6 +9,7 @@ import { CABINET_WALLS, GUIDES, POP_BUMPERS, RAMPS, RUBBER_POSTS, SLINGSHOTS } f
 import { SCALE, toWorld } from './cabinet-and-gorge-scene.js';
 import { glowSprite } from './dusk-lighting-rig.js';
 import { labelTexture } from './topo-map-playfield-art.js';
+import { SCORE_VALUES } from '../rules/scoring-values.js';
 
 const chrome = new THREE.MeshStandardMaterial({ color: 0xf2f4ff, metalness: 1, roughness: 0.12 });
 const brass = new THREE.MeshStandardMaterial({ color: 0xe0ac4c, metalness: 0.9, roughness: 0.25 });
@@ -16,6 +17,13 @@ const timber = new THREE.MeshStandardMaterial({ color: 0x9a5a2c, roughness: 0.7 
 const stone = new THREE.MeshStandardMaterial({ color: 0xd9c3a8, roughness: 0.85 });
 const rubber = new THREE.MeshStandardMaterial({ color: 0xd8262e, roughness: 0.45 });
 const ivory = new THREE.MeshStandardMaterial({ color: 0xfff4e0, roughness: 0.4 });
+const DOME_VISUAL_SCALE = 1.35; // drawn larger than the physics dome so all three read at thumbnail size
+
+/** The cap shows what a pop really pays at base steam (scoring-values.js), e.g. "1.2K". */
+function domeCapLabel() {
+  const v = SCORE_VALUES.bumperHit;
+  return v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : String(v);
+}
 
 /** A tube along points (world space) of radius r. */
 function tube(points, r, mat) {
@@ -123,18 +131,19 @@ function wallMesh(seg, height) {
 
 function buildDome(def, i) {
   const group = new THREE.Group();
-  const r = def.r * SCALE;
+  const r = def.r * SCALE * DOME_VISUAL_SCALE;
   const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 1.2, 0.08, 24), ivory);
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 1.05, 0.18, 24), rubber);
   skirt.position.y = 0.13;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.92, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), brass);
   dome.position.y = 0.22;
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 24), new THREE.MeshBasicMaterial({ map: labelTexture(['10K', '15K', '20K'][i], { bg: '#ffd27a', fg: '#7a1a14' }), toneMapped: false }));
+  dome.scale.y = 1.25; // a taller brass steam dome
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 32), new THREE.MeshBasicMaterial({ map: labelTexture(domeCapLabel(), { bg: '#ffd27a', fg: '#7a1a14', size: 256 }), toneMapped: false }));
   cap.rotation.x = -Math.PI / 2;
-  cap.position.y = 0.22 + r * 0.93;
+  cap.position.y = 0.22 + r * 0.92 * 1.25 + 0.002;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 1.2, 0.025, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0, toneMapped: false }));
   // A steady warm-gold halo ring around every dome so all three read as lit targets.
-  const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 1.6, 40), new THREE.MeshBasicMaterial({ color: 0xffc25a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.25, r * 1.75, 48), new THREE.MeshBasicMaterial({ color: 0xffc25a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.02;
   ring.rotation.x = Math.PI / 2;

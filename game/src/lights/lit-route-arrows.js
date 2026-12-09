@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { SHOTS, TURNTABLE } from '../table/switchback-table-layout.js';
 import { SCALE, toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 
-const LIT = new THREE.Color(0xffd27a);
+const LIT = new THREE.Color(0x39ff7a); // the lit shot chases emerald
 const GREEN = new THREE.Color(0x39ff7a);
-const DIM = new THREE.Color(0x5a3a4a);
+const GOLD = new THREE.Color(0xffd27a);
+const DIM = new THREE.Color(0xd08a3a); // unlit arrows stay a readable warm amber
 const CHEVRONS = 3;
 
 /** A flat chevron shape pointing along +x, `size` world units long. */
@@ -37,16 +38,16 @@ function aimFor(shot) {
 
 function arrowRow(shot, root) {
   const { dx, dy } = aimFor(shot);
-  const geo = chevronGeometry(0.42);
+  const geo = chevronGeometry(0.6);
   const parts = [];
   for (let i = 0; i < CHEVRONS; i += 1) {
-    const back = 4.2 + (CHEVRONS - 1 - i) * 2.6;
+    const back = 4.4 + (CHEVRONS - 1 - i) * 3.2;
     const mat = new THREE.MeshBasicMaterial({ color: DIM.clone(), transparent: true, opacity: 0.95, toneMapped: false, depthWrite: false });
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(toWorld(shot.signal.x - dx * back, shot.signal.y - dy * back, 0.1));
     m.rotation.y = Math.atan2(dy, dx);
     const outline = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x2a1408, transparent: true, opacity: 0.85, depthWrite: false }));
-    outline.scale.setScalar(1.18);
+    outline.scale.setScalar(1.24);
     outline.position.copy(m.position).setY(0.006);
     outline.rotation.y = m.rotation.y;
     root.add(outline, m);
@@ -67,7 +68,7 @@ export function createRouteArrows(root) {
       for (const row of rows) {
         row.parts.forEach((mat, i) => {
           if (mb) {
-            mat.color.copy(Math.sin(time * 14) > 0 ? GREEN : LIT);
+            mat.color.copy(Math.sin(time * 14) > 0 ? GREEN : GOLD);
             return;
           }
           if (row.id !== litId) {
@@ -75,7 +76,7 @@ export function createRouteArrows(root) {
             return;
           }
           const phase = (i / CHEVRONS + 1 - wave) % 1;
-          mat.color.copy(LIT).lerp(DIM, Math.min(0.75, phase * 0.9));
+          mat.color.copy(LIT).lerp(GOLD, Math.min(0.6, phase * 0.8));
         });
       }
     },

@@ -29,10 +29,8 @@ import './rules/ball-save-and-tilt.js';
 import './rules/end-of-ball-bonus-tally.js';
 import { MULTIBALL_TUNING } from './modes/express-multiball.js';
 import './modes/jackpot-on-lit-ramps.js';
-import './modes/alpine-routes-mission-engine.js';
 import './modes/summit-wizard-mode.js';
 import './modes/sixteen-table-challenges.js';
-import './modes/twelve-practice-shot-drills.js';
 import './modes/conductor-leaderboard-and-grades.js';
 import { createTurntable } from './toys/rotating-turntable.js';
 import { createLocomotive } from './toys/locomotive-with-headlamp-beam.js';
@@ -47,11 +45,13 @@ import { createSignalInserts } from './lights/railway-signal-inserts.js';
 import { createRouteArrows } from './lights/lit-route-arrows.js';
 import './audio/flipper-and-rubber-sounds.js';
 import './audio/steam-whistle-synth.js';
+import './modes/alpine-routes-mission-engine.js';
+import './modes/twelve-practice-shot-drills.js';
 import { createCameraRig } from './render3d/camera-fills-the-frame.js';
 import { createScorePanel } from './hud/giant-score-and-best.js';
 import { createShotPanel } from './hud/next-shot-route-map.js';
 import { createKeepAlivePanel } from './hud/keep-alive-gauge.js';
-import { createCalloutStrips } from './hud/rule-callout-strip.js';
+import { createCalloutStrips, createPlayfieldPopups } from './hud/rule-callout-strip.js';
 import { createSoundRouter } from './boot/event-sound-router.js';
 import { createPlayfieldControls } from './input/flippers-nudge-and-action-key.js';
 import { createStatusAnnouncer } from './input/accessibility-status-announcer.js';
@@ -120,6 +120,7 @@ function buildHud(host) {
     shot: createShotPanel(host),
     alive: createKeepAlivePanel(host),
     strips: createCalloutStrips(host, { multiballBalls: MULTIBALL_TUNING.targetBallCount }),
+    popups: createPlayfieldPopups(host),
   };
 }
 
@@ -136,11 +137,13 @@ function runShot(name, view, hud, screensHost) {
   const snap = staged.rules.getSnapshot();
   const physics = staged.rules.physics;
   view.cameraRig.focus(staged.camera, true);
+  hud.popups.show(staged.popups ?? []);
   const ends = createEndScreens(screensHost, () => {});
   let frames = 0;
   const paint = () => {
     drawView(view, snap, physics, 4 + frames / 60, 1 / 60);
     updateHud(hud, snap, staged.focus);
+    hud.popups.update(view.cameraRig.camera);
     ends.update(snap);
     frames += 1;
     if (frames < 2) requestAnimationFrame(paint);

@@ -9,23 +9,26 @@ import { WIZARD_TUNING } from '../modes/summit-wizard-mode.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
 
 const SHOT_CSS = `
-  .hud-shot { width: 204px; min-width: 0; padding: 8px 10px; }
+  .hud-shot { right: 6px; top: 6px; width: 164px; min-width: 0; padding: 7px 8px; }
+  .hud-shot .hud-kicker { font-size: 11px; letter-spacing: 0.08em; }
   .hud-shot .dispatch { display: grid; grid-template-columns: 14px 1fr; gap: 1px 5px; margin-top: 4px; }
   .hud-shot .d-num { font-size: 12px; color: var(--gold); line-height: 1.3; }
-  .hud-shot .d-lit { font-size: 16px; line-height: 1.15; font-weight: 900; color: var(--green); white-space: normal; overflow-wrap: anywhere; text-shadow: 0 0 8px rgba(57, 255, 122, 0.5); }
+  .hud-shot .d-lit { font-size: 15px; line-height: 1.15; font-weight: 900; color: var(--green); white-space: normal; overflow-wrap: anywhere; text-shadow: 0 0 8px rgba(57, 255, 122, 0.5); }
   .hud-shot .d-lit::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); vertical-align: 1px; }
-  .hud-shot .d-pay { font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  .hud-shot .d-cue { font-size: 12px; line-height: 1.25; color: var(--cream); }
+  .hud-shot .d-pay { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .hud-shot .d-cue { font-size: 11px; line-height: 1.25; color: var(--cream); }
   .hud-shot .d-cue b { color: var(--gold); }
   .hud-shot .routes { margin-top: 6px; padding: 5px 6px; border-radius: 8px; background: rgba(255, 210, 122, 0.12); }
-  .hud-shot .routes-title { font-size: 12px; color: var(--gold); }
+  .hud-shot .routes-title { font-size: 11px; color: var(--gold); }
   .hud-shot .route-pips { display: flex; gap: 4px; margin: 3px 0 2px; }
   .hud-shot .route-pip { flex: 1; height: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.15); }
   .hud-shot .route-pip.done { background: var(--green); box-shadow: 0 0 6px var(--green); }
   .hud-shot .route-pip.active { background: var(--gold); }
-  .hud-shot .route-now { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-shot .route-now { font-size: 11px; line-height: 1.2; }
   .hud-shot .pip-line { margin-top: 2px; }
-  .hud-shot .pip { width: 17px; height: 17px; font-size: 10.5px; }
+  .hud-shot .pip-title { width: 44px; font-size: 10.5px; }
+  .hud-shot .pip { width: 15px; height: 15px; font-size: 9.5px; }
+  .hud-shot .pip-row { gap: 3px; }
 `;
 
 function pipRow(title) {
@@ -54,9 +57,9 @@ function setCue(node, lead, detail) {
 /** The cue for the S-T-E-A-M bank: how far to lighting the lock, or the lock's live value. */
 function bankCue(snap, mult) {
   const rh = snap.roundhouse ?? {};
-  if (rh.lockQualified) return ['LOCK IS LIT', `ROUNDHOUSE +${formatScore(scaleBySteam(SCORE_VALUES.roundhouseLock, mult))}`];
+  if (rh.lockQualified) return ['LOCK LIT', `+${formatScore(scaleBySteam(SCORE_VALUES.roundhouseLock, mult))}`];
   const left = (snap.dropBanks?.steam?.targets ?? []).filter((t) => !t.down).length;
-  return ['S-T-E-A-M BANK', `${left} LEFT → LIGHT LOCK`];
+  return ['STEAM BANK', `${left} LEFT → LOCK`];
 }
 
 /** The dispatch board, appended to `host`. */
@@ -93,13 +96,13 @@ export function createShotPanel(host) {
     update(snap) {
       if (!snap?.headlamp) return;
       const mult = snap.steam?.multiplier ?? 1;
-      setText(lit, snap.multiball?.active ? 'EVERY SIGNAL GREEN' : snap.headlamp.litShotLabel ?? '');
+      setText(lit, snap.multiball?.active ? 'ALL GREEN!' : snap.headlamp.litShotLabel ?? '');
       setText(pay, `${formatScore(scaleBySteam(SCORE_VALUES.litShotBase, mult))} · ×${mult} STEAM`);
       setCue(cue2, ...bankCue(snap, mult));
       const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
-      setCue(cue3, 'ROUNDHOUSE', snap.multiball?.active ? 'EXPRESS MULTIBALL!' : `${rh.lockedCars}/${rh.carsNeeded} LOCKED → ${rh.carsNeeded}-BALL MULTIBALL`);
+      setCue(cue3, `LOCKS ${rh.lockedCars}/${rh.carsNeeded}`, snap.multiball?.active ? 'MULTIBALL!' : `→ ${rh.carsNeeded}-BALL`);
       const routes = snap.routes ?? { completedCount: 0, totalRoutes: 0, manifest: [] };
-      setText(routesTitle, snap.wizard?.qualified ? `ROUTES ${routes.completedCount}/${routes.totalRoutes} · WIZARD IS LIT!` : `ROUTES ${routes.completedCount}/${routes.totalRoutes} · WIZARD AT ${WIZARD_TUNING.routesNeeded}`);
+      setText(routesTitle, snap.wizard?.qualified ? `ROUTES ${routes.completedCount}/${routes.totalRoutes} · WIZARD LIT!` : `ROUTES ${routes.completedCount}/${routes.totalRoutes} · WIZARD @${WIZARD_TUNING.routesNeeded}`);
       const manifest = routes.manifest ?? [];
       if (pipCount !== manifest.length) {
         pipCount = manifest.length;
@@ -110,7 +113,8 @@ export function createShotPanel(host) {
         p.classList.toggle('active', Boolean(manifest[i]?.active));
       });
       const r = routes.activeRoute;
-      setText(routeNow, r ? `${r.name} · STEP ${r.stepIndex + 1}/${r.totalSteps} · ${Math.ceil(r.timeLeft)}s` : 'NEXT ROUTE: MAKE A LIT SHOT');
+      const nextRoute = manifest.find((m) => !m.completed);
+      setText(routeNow, r ? `${r.name} ${r.stepIndex + 1}/${r.totalSteps}` : nextRoute ? `NEXT: ${nextRoute.name}` : 'ALL ROUTES RUN');
       const bankItems = (bank) => (bank?.targets ?? []).map((t) => ({ letter: t.letter, on: t.down }));
       syncPips(steam, bankItems(snap.dropBanks?.steam));
       syncPips(rail, bankItems(snap.dropBanks?.rail));

@@ -12,9 +12,10 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 /** Camera presets: eye position, look-at point and vertical field of view. */
 export const CAMERA_PRESETS = Object.freeze({
   // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
-  cover: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
-  play: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
-  multiball: { eye: v(0, 9.6, 10.2), look: v(0, -0.9, -0.62), fov: 46 },
+  cover: { eye: v(0, 7.1, 8.4), look: v(0, -1.35, -0.78), fov: 54 },
+  play: { eye: v(0, 7.1, 8.4), look: v(0, -1.35, -0.78), fov: 54 },
+  // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.
+  multiball: { eye: v(3.6, 7.2, 6.6), look: v(-0.3, -0.2, -1.1), fov: 48 },
   // Locomotive, headlamp cone, the domes and a ramp-riding ball together.
   switchback: { eye: toWorld(TURNTABLE.x + 12, TURNTABLE.y - 30, 78), look: toWorld(TURNTABLE.x - 1, TURNTABLE.y - 2, 4), fov: 40 },
   'bridge-save': { eye: toWorld(DRAIN.bridge.x + 4, DRAIN.bridge.y - 26, 38), look: toWorld(DRAIN.bridge.x, DRAIN.bridge.y + 5.5, 0), fov: 44 },

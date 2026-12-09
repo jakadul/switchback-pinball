@@ -6,6 +6,8 @@ import { DROP_BANKS, POP_BUMPERS, RAMPS, SHOTS } from '../table/switchback-table
 import { ALPINE_ROUTES } from '../modes/route-catalog-six-lines.js';
 import { PRACTICE_DRILLS } from '../modes/twelve-practice-shot-drills.js';
 import { TABLE_CHALLENGES } from '../modes/sixteen-table-challenges.js';
+import * as THREE from 'three';
+import { toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
 
 export const THE_RULE = 'EVERY RAMP TURNS THE TURNTABLE — FOLLOW THE HEADLAMP TO BUILD STEAM, BURN STEAM TO SAVE YOUR BALL';
@@ -13,13 +15,50 @@ const RECENT_SECONDS = 3;
 
 // The banner lives only in the centre safe zone between the two side panels; one line, always.
 const STRIP_CSS = `
-  .headline-banner { left: 222px; right: 222px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
+  .headline-banner { left: 178px; right: 178px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
   .headline { font-size: clamp(22px, 2.5vw, 30px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .headline-sub { font-size: 12.5px; white-space: nowrap; overflow: hidden; }
   .rule-strip { height: 44px; box-sizing: border-box; padding: 5px 14px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 2px; }
   .rule-strip .rule-text { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
   .rule-strip .rule-scope { font-size: 11px; line-height: 1.2; white-space: nowrap; overflow: hidden; color: #ffffff; }
 `;
+
+const POPUP_CSS = `
+  .popup { position: absolute; transform: translate(-50%, -100%); padding: 3px 12px 4px; border-radius: 999px; border: 2px solid #ffd27a; font-size: 22px; font-weight: 900; white-space: nowrap; letter-spacing: 0.01em; box-shadow: 0 4px 14px rgba(10, 4, 20, 0.55); pointer-events: none; }
+  .popup[data-tone="gold"] { background: #8a1a1a; color: #ffe9a8; }
+  .popup[data-tone="green"] { background: #0f4a2a; color: #b9ffd2; border-color: #39ff7a; }
+  .popup[data-tone="jackpot"] { background: #8a1a1a; color: #ffe9a8; font-size: 30px; padding: 4px 18px 6px; }
+`;
+
+/**
+ * Arcade score badges floating over the playfield, each pinned to a table point (x, y, z in cm)
+ * and projected through the live camera every frame. Callers pass only real outcomes.
+ */
+export function createPlayfieldPopups(host) {
+  injectStyles('hud-popup-css', POPUP_CSS);
+  const layer = el('div', 'popups');
+  host.append(layer);
+  const at = new THREE.Vector3();
+  let items = [];
+  return {
+    /** Replace the badges: [{ text, tone: 'gold'|'green'|'jackpot', x, y, z }]. */
+    show(list) {
+      items = list.map((p) => ({ ...p, node: el('div', 'popup', p.text) }));
+      items.forEach((p) => { p.node.dataset.tone = p.tone ?? 'gold'; });
+      layer.replaceChildren(...items.map((p) => p.node));
+    },
+    update(camera) {
+      const w = host.clientWidth || window.innerWidth;
+      const h = host.clientHeight || window.innerHeight;
+      for (const p of items) {
+        toWorld(p.x, p.y, p.z ?? 0, at).project(camera);
+        p.node.style.left = `${((at.x + 1) / 2) * w}px`;
+        p.node.style.top = `${((1 - at.y) / 2) * h}px`;
+        p.node.hidden = at.z > 1;
+      }
+    },
+  };
+}
 
 /** The scope line, counted from the definitions (multiball ball count passed in from the rules). */
 export function scopeLine(multiballBalls) {

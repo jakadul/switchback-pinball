@@ -7,6 +7,8 @@ import { TABLE } from '../core/math-and-constants.js';
 import { placeBall } from '../physics/ball-with-real-weight.js';
 import { buildScenario } from '../modes/deterministic-shot-scenarios.js';
 import { createGameRules } from '../modes/match-state-machine.js';
+import { POP_BUMPERS, SHOTS } from '../table/switchback-table-layout.js';
+import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
 
 export const SHOT_NAMES = Object.freeze(['cover', 'switchback', 'bridge-save', 'multiball', 'end']);
 const COVER_MIN_STEAM = 4;
@@ -115,6 +117,7 @@ function completeRoutes(rules, count) {
  */
 function stageCover(seed) {
   const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
+  rules.coverScores = watchScores(rules);
   startPlaying(rules, seed);
   cradleAndCatch(rules);
   completeRoutes(rules, COVER_ROUTES);
@@ -149,11 +152,32 @@ function stageSwitchback(seed) {
   const ball = primary(rules);
   if (!ball) return rules;
   const trestle = SHOT_ENTRIES.trestle;
+  const scores = watchScores(rules);
   placeBall(ball, trestle.x, trestle.y, trestle.vx, trestle.vy);
+  const before = scores.sum;
   stepUntil(rules, trestle.until, 720);
+  rules.switchbackShotPoints = scores.sum - before;
   const viaduct = SHOT_ENTRIES.viaduct;
   placeBall(ball, viaduct.x, viaduct.y, viaduct.vx, viaduct.vy);
   stepUntil(rules, () => ball.ramp !== null && ball.z > COVER_CLIMB_Z, 480);
+  return rules;
+}
+
+/**
+ * Express Multiball with a real jackpot collected: three balls in play, then one ball sent up a
+ * ramp the jackpot tracker has lit, and the frame held while all three balls are still live.
+ */
+function stageMultiball(seed) {
+  const rules = buildScenario('multiball', { seed });
+  const lit = rules.getSnapshot().multiball?.jackpot?.litRamps ?? [];
+  const ramp = RAMP_IDS.find((id) => lit.includes(id)) ?? 'trestle';
+  const ball = primary(rules);
+  if (ball) {
+    const e = SHOT_ENTRIES[ramp];
+    placeBall(ball, e.x, e.y, e.vx, e.vy);
+    stepUntil(rules, e.until, 720);
+    for (let i = 0; i < 24; i += 1) rules.stepFixed();
+  }
   return rules;
 }
 
@@ -163,6 +187,49 @@ function stageBridgeSave(seed) {
   rules.setFlipper('left', true);
   for (let i = 0; i < 3; i += 1) rules.stepFixed();
   return rules;
+}
+
+const NUMBER = new Intl.NumberFormat('en-US');
+const fmt = (n) => NUMBER.format(Math.round(n));
+
+/** Listen to a rules instance: the last dome that scored and what it paid, and score per shot. */
+function watchScores(rules) {
+  const seen = { lastDome: null, lastDomePoints: 0, pendingDome: null, sum: 0 };
+  rules.onEvent((e) => {
+    if (e.type === 'bumper') seen.pendingDome = e.id;
+    if (e.type === 'score') {
+      seen.sum += e.points;
+      if (e.source === 'bumper' && seen.pendingDome) {
+        seen.lastDome = seen.pendingDome;
+        seen.lastDomePoints = e.points;
+      }
+    }
+  });
+  return seen;
+}
+
+/** Floating score badges for a staged scene, every figure taken from what the rules produced. */
+function popupsFor(shot, rules, scores) {
+  const s = rules.getSnapshot();
+  const mult = s.steam.multiplier;
+  const ball = s.balls[0];
+  const out = [];
+  if (shot === 'cover') {
+    const lit = SHOTS.find((x) => x.id === s.headlamp.litShotId);
+    if (lit) out.push({ text: `${lit.label.split(' ').pop()} +${fmt(scaleBySteam(SCORE_VALUES.litShotBase, mult))} ×${mult}`, tone: 'green', x: lit.signal.x, y: lit.signal.y + 4, z: 14 });
+    const dome = POP_BUMPERS.find((d) => d.id === scores.lastDome);
+    if (dome && scores.lastDomePoints) out.push({ text: `+${fmt(scores.lastDomePoints)}`, tone: 'gold', x: dome.x, y: dome.y + 3, z: 12 });
+  } else if (shot === 'switchback' && ball && scores.shotPoints) {
+    out.push({ text: `+${fmt(scores.shotPoints)} SWITCHBACK!`, tone: 'gold', x: ball.x + 4, y: ball.y + 2, z: ball.z + 10 });
+  } else if (shot === 'bridge-save') {
+    const saved = (s.callouts ?? []).find((c) => c.code === 'bridge-save');
+    out.push({ text: saved?.points ? `SAVED! +${fmt(saved.points)}` : 'SAVED!', tone: 'green', x: TABLE.centerX + 8, y: 9, z: 6 });
+  } else if (shot === 'multiball') {
+    const paid = s.multiball?.jackpot?.lastPayout;
+    const points = typeof paid === 'number' ? paid : paid?.points;
+    if (points) out.push({ text: `JACKPOT +${fmt(points)}!`, tone: 'jackpot', x: TABLE.centerX, y: 60, z: 16 });
+  }
+  return out;
 }
 
 /**
@@ -175,8 +242,11 @@ export function stageShot(name, seed = 1) {
   if (shot === 'cover') rules = stageCover(seed);
   else if (shot === 'bridge-save') rules = stageBridgeSave(seed);
   else if (shot === 'switchback') rules = stageSwitchback(seed);
+  else if (shot === 'multiball') rules = stageMultiball(seed);
   else rules = buildScenario(shot, { seed });
   rules.setPaused(true);
+  const scores = { ...(rules.coverScores ?? {}), shotPoints: rules.switchbackShotPoints ?? 0 };
+  const popups = popupsFor(shot, rules, scores);
   const camera = { cover: 'cover', switchback: 'switchback', 'bridge-save': 'bridge-save', multiball: 'multiball', end: 'end' }[shot];
-  return { name: shot, rules, camera, focus: shot === 'end' ? null : shot };
+  return { name: shot, rules, camera, focus: shot === 'end' ? null : shot, popups };
 }

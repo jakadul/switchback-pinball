@@ -6,13 +6,15 @@
 import * as THREE from 'three';
 import { TABLE } from '../core/math-and-constants.js';
 import { DRAIN, ROUNDHOUSE, SHOTS, TOP_LANES } from '../table/switchback-table-layout.js';
-import { toWorld } from '../render3d/cabinet-and-gorge-scene.js';
+import { paintedTexture, toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 import { glowSprite } from '../render3d/dusk-lighting-rig.js';
+import { MEDALLION, MULTIPLIER_ARC } from '../render3d/topo-map-playfield-art.js';
 
 const GREEN = new THREE.Color(0x39ff7a);
 const RED = new THREE.Color(0xff3b30);
 const DARK = new THREE.Color(0x3a2a30);
 const AMBER = new THREE.Color(0xffd27a);
+const DIM_GLASS = new THREE.Color(0x6a5a70);
 
 /** A flush round glass insert with a halo; set(on, color) drives it. */
 function insert(x, y, radius, root) {
@@ -31,6 +33,94 @@ function insert(x, y, radius, root) {
       mat.color.copy(on ? color : DARK);
       halo.material.color.copy(color);
       halo.material.opacity = on ? strength : 0;
+    },
+  };
+}
+
+/**
+ * A big lettered glass insert: the label is painted into the glass, which sits dark until lit,
+ * then glows in its colour with a halo. `setLabel` paints the label once it is known.
+ */
+function labelInsert(x, y, radius, root) {
+  const mat = new THREE.MeshBasicMaterial({ color: DARK.clone(), toneMapped: false });
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), mat);
+  glass.rotation.x = -Math.PI / 2;
+  glass.position.copy(toWorld(x, y, 0.1));
+  const rim = new THREE.Mesh(new THREE.RingGeometry(radius, radius * 1.16, 32), new THREE.MeshStandardMaterial({ color: 0xd8a548, metalness: 0.8, roughness: 0.3 }));
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.copy(glass.position).setY(0.011);
+  const halo = glowSprite(0xffffff, radius * 5);
+  halo.position.copy(glass.position).setY(0.14);
+  root.add(glass, rim, halo);
+  let label = null;
+  return {
+    setLabel(text) {
+      if (text === label) return;
+      label = text;
+      mat.map = fittedLabel(text);
+      mat.needsUpdate = true;
+    },
+    set(on, color, strength = 1) {
+      mat.color.copy(on ? color : DIM_GLASS);
+      halo.material.color.copy(color);
+      halo.material.opacity = on ? strength : 0;
+    },
+  };
+}
+
+/** White glass with the label in dark ink, its font shrunk until the word fits inside the circle. */
+function fittedLabel(text) {
+  return paintedTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(w / 2, h / 2, w * 0.48, 0, Math.PI * 2);
+    g.fill();
+    let size = 120;
+    g.font = `900 ${size}px "Arial Narrow", "Avenir Next Condensed", sans-serif`;
+    while (size > 24 && g.measureText(text).width > w * 0.82) {
+      size -= 4;
+      g.font = `900 ${size}px "Arial Narrow", "Avenir Next Condensed", sans-serif`;
+    }
+    g.fillStyle = '#1a1020';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, w / 2, h / 2 + size * 0.04);
+  });
+}
+
+/** The longest word of a route's name: its medallion label (TIMBERLINE RUN → TIMBERLINE). */
+const medallionWord = (name) => String(name).split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+
+/** The Alpine Route compass (six route medallions around the WIZARD hub) and the 2×–6× arc. */
+function compassInserts(root) {
+  const unit = MEDALLION.insertRadius * 0.1;
+  const routes = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = Math.PI / 2 + (i * Math.PI) / 3;
+    return labelInsert(MEDALLION.x + Math.cos(a) * MEDALLION.ringRadius, MEDALLION.y + Math.sin(a) * MEDALLION.ringRadius, unit, root);
+  });
+  const hub = labelInsert(MEDALLION.x, MEDALLION.y, MEDALLION.hubRadius * 0.1, root);
+  hub.setLabel('WIZARD');
+  const mid = (MULTIPLIER_ARC.xs.length - 1) / 2;
+  const multipliers = MULTIPLIER_ARC.xs.map((x, i) => {
+    const lift = MULTIPLIER_ARC.rise * (1 - ((i - mid) / mid) ** 2);
+    const ins = labelInsert(x, MULTIPLIER_ARC.y + lift, MULTIPLIER_ARC.radius * 0.1, root);
+    ins.setLabel(`${i + 2}×`);
+    return ins;
+  });
+  return {
+    update(snap, blink) {
+      const manifest = snap?.routes?.manifest ?? [];
+      routes.forEach((ins, i) => {
+        const r = manifest[i];
+        if (r) ins.setLabel(medallionWord(r.name));
+        if (r?.completed) ins.set(true, GREEN, 1);
+        else if (r?.active) ins.set(blink, AMBER, 0.9);
+        else ins.set(false, AMBER);
+      });
+      const wiz = snap?.wizard;
+      hub.set(Boolean(wiz?.active) || (Boolean(wiz?.qualified) && blink) || !wiz?.qualified, AMBER, wiz?.qualified || wiz?.active ? 1 : 0.35);
+      const mult = snap?.steam?.multiplier ?? 1;
+      multipliers.forEach((ins, i) => ins.set(mult >= i + 2, mult === i + 2 ? GREEN : AMBER, mult === i + 2 ? 1 : 0.7));
     },
   };
 }
@@ -74,10 +164,12 @@ export function createSignalInserts(root) {
   const kickback = insert(1.8, 33, 0.1, root);
   const ballSave = insert(TABLE.centerX, DRAIN.bridge.y + 3.2, 0.14, root);
   const locks = [0, 1, 2].map((i) => insert(ROUNDHOUSE.scoop.x - 1.9 + i * 1.9, ROUNDHOUSE.scoop.y - 3.4, 0.09, root));
+  const compass = compassInserts(root);
 
   return {
     update(snap, physics, time) {
       const blink = Math.sin(time * 10) > 0;
+      compass.update(snap, blink);
       const mb = Boolean(snap?.multiball?.allSignalsGreen);
       const signals = snap?.headlamp?.signals ?? {};
       for (const m of masts) m.set(Boolean(signals[m.id]?.lit), mb && blink);
