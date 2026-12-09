@@ -1,12 +1,13 @@
-// The three brass Steam Dome pop bumpers. Touching a dome's skirt fires its ring: the ball leaves
-// radially at the kick speed whatever speed it arrived with, so the domes churn the ball around
-// the top of the table. A short cooldown stops one touch firing twice. Each dome keeps the state
-// its 3D model and steam puffs animate from: ring push-down, lamp flash and a puff counter.
+// The five brass Steam Dome pop bumpers (three main boiler domes + two upper signal bumpers).
+// Touching a dome's skirt fires its ring: the ball leaves radially at the kick speed whatever
+// speed it arrived with, so the 5-dome cluster churns the ball around the upper playfield. A short
+// cooldown stops one touch firing twice. Each dome keeps state for 3D ring stroke, flash and steam puffs.
 import { collideCircle } from './fixed-step-collision-solver.js';
 import { noteContact } from './ball-with-real-weight.js';
 
 export const DOME_TUNING = Object.freeze({
-  kickSpeed: 205, // ball speed leaving a fired dome
+  kickSpeed: 205, // ball speed leaving a main boiler dome
+  signalKickSpeed: 218, // brisker kick off the two outer Upper Signal Bumpers
   restitution: 0.4, // the cap itself, between kicks
   friction: 0.05,
   cooldown: 0.06,
@@ -19,15 +20,25 @@ const normal = { x: 0, y: 0 };
 
 /** One dome from its layout entry. */
 export function createSteamDome(def) {
-  return { ...def, cooldown: 0, ring: 0, flash: 0, puff: 0, puffAngle: 0, hits: 0 };
+  return {
+    tier: 'main',
+    ...def,
+    cooldown: 0,
+    ring: 0,
+    flash: 0,
+    puff: 0,
+    puffAngle: 0,
+    hits: 0,
+  };
 }
 
 /** Throw the ball straight out from the dome's centre at the kick speed, keeping a little spin-off. */
 function fire(dome, ball) {
   const T = DOME_TUNING;
+  const speed = dome.tier === 'signal' ? T.signalKickSpeed : T.kickSpeed;
   const tangent = ball.vx * -normal.y + ball.vy * normal.x;
-  ball.vx = normal.x * T.kickSpeed + -normal.y * tangent * 0.25;
-  ball.vy = normal.y * T.kickSpeed + normal.x * tangent * 0.25;
+  ball.vx = normal.x * speed + -normal.y * tangent * 0.25;
+  ball.vy = normal.y * speed + normal.x * tangent * 0.25;
   dome.cooldown = T.cooldown;
   dome.ring = T.ringTime;
   dome.flash = T.flashTime;
@@ -36,12 +47,16 @@ function fire(dome, ball) {
   dome.hits += 1;
 }
 
-/** The domes as one solver family. */
+/** All five domes as one solver family. */
 export function createBumperFamily(defs) {
   const domes = defs.map(createSteamDome);
+  const byId = new Map(domes.map((d) => [d.id, d]));
   return {
     kind: 'bumper',
     domes,
+    get: (id) => byId.get(id) ?? null,
+    totalHits: () => domes.reduce((sum, d) => sum + d.hits, 0),
+    signalHits: () => domes.filter((d) => d.tier === 'signal').reduce((sum, d) => sum + d.hits, 0),
     collide(ball, events) {
       for (const d of domes) {
         const hit = collideCircle(ball, d.x, d.y, d.r, DOME_TUNING.restitution, DOME_TUNING.friction, normal);
@@ -49,7 +64,7 @@ export function createBumperFamily(defs) {
         noteContact(ball, `dome:${d.id}`);
         if (d.cooldown > 0) continue;
         fire(d, ball);
-        events.push({ type: 'bumper', id: d.id, ballId: ball.id, x: d.x, y: d.y, speed: hit });
+        events.push({ type: 'bumper', id: d.id, tier: d.tier, ballId: ball.id, x: d.x, y: d.y, speed: hit });
       }
     },
     update(dt) {

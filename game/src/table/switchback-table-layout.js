@@ -77,9 +77,11 @@ export const RUBBER_POSTS = Object.freeze([
 ]);
 
 export const POP_BUMPERS = Object.freeze([
-  { id: 'dome-west', x: 17.6, y: 80.4, r: 2.2 },
-  { id: 'dome-east', x: mirrorX(17.6), y: 80.4, r: 2.2 },
-  { id: 'dome-summit', x: CX, y: 85.6, r: 2.2 },
+  { id: 'dome-west', label: 'WEST STEAM DOME', x: 17.6, y: 80.4, r: 2.2, tier: 'main' },
+  { id: 'dome-east', label: 'EAST STEAM DOME', x: mirrorX(17.6), y: 80.4, r: 2.2, tier: 'main' },
+  { id: 'dome-summit', label: 'SUMMIT STEAM DOME', x: CX, y: 85.6, r: 2.2, tier: 'main' },
+  { id: 'dome-signal-west', label: 'UPPER SIGNAL WEST', x: 11.4, y: 76.2, r: 1.9, tier: 'signal' },
+  { id: 'dome-signal-east', label: 'UPPER SIGNAL EAST', x: mirrorX(11.4), y: 76.2, r: 1.9, tier: 'signal' },
 ]);
 
 /** The raised stone pier the turntable and locomotive stand on; its base is a solid obstacle. */
@@ -87,16 +89,51 @@ export const TURNTABLE = Object.freeze({ x: CX, y: 70.5, pierRadius: 3.4, deckRa
 
 export const ROUNDHOUSE = Object.freeze({ scoop: { x: CX, y: 64.5, r: 1.6 }, ejectTo: [-0.55, -1] });
 
+/** Second kickout saucer tucked into the upper-right coal bunker siding. */
+export const COAL_BUNKER = Object.freeze({
+  id: 'coal-bunker',
+  label: 'COAL BUNKER SAUCER',
+  scoop: Object.freeze({ x: 39.2, y: 83.2, r: 1.55 }),
+  ejectTo: Object.freeze([-0.82, -0.57]),
+  holdSec: 0.55,
+  ejectSpeed: 162,
+  reentryCooldownSec: 0.65,
+});
+
+/** Both live kickout saucers on the playfield: center Roundhouse Scoop and upper-right Coal Bunker. */
+export const SAUCERS = Object.freeze([
+  Object.freeze({ id: 'roundhouse', label: 'ROUNDHOUSE SCOOP', scoop: ROUNDHOUSE.scoop, ejectTo: ROUNDHOUSE.ejectTo }),
+  COAL_BUNKER,
+]);
+
 const TRESTLE_POINTS = [
   [11.3, 52.8, 0], [12.6, 57.5, 1.8], [15, 61.5, 4], [19, 64, 6.4], [CX, 64.8, 7.4], [30, 63.8, 7.6],
   [36.5, 60.5, 7.4], [41.5, 55.5, 6.8], [44.8, 48, 5.4], [46.2, 40, 3.8], [45.2, 32, 2.2], [43.1, 25, 0.6],
 ];
 const VIADUCT_POINTS = TRESTLE_POINTS.map(([x, y, z], i) => [mirrorX(x), y, z === 0 || i === TRESTLE_POINTS.length - 1 ? z : z + 3.6]);
 
-/** The two crossing elevated ramps: the trestle climbs from the left and lands in the right inlane, the viaduct the reverse. */
+/** High-altitude 3rd elevated wireform ramp spiraling behind the turntable down to the right inlane. */
+const SUMMIT_SPIRAL_POINTS = [
+  [8.2, 69.4, 0],
+  [7.4, 76.5, 2.8],
+  [10.8, 84.0, 6.2],
+  [17.5, 89.2, 9.6],
+  [CX, 91.0, 12.2],
+  [31.5, 89.0, 12.4],
+  [38.5, 83.8, 11.4],
+  [43.2, 76.2, 9.8],
+  [45.6, 66.5, 8.0],
+  [46.4, 54.0, 6.0],
+  [46.0, 41.5, 4.0],
+  [44.9, 32.5, 2.2],
+  [43.1, 25.0, 0.6],
+];
+
+/** The three elevated 3D ramps: Timber Trestle, Stone Viaduct, and the upper Summit Spiral wireform. */
 export const RAMPS = Object.freeze([
   { id: 'trestle', label: 'TIMBER TRESTLE', mouth: { ax: 9.2, ay: 52, bx: 13.4, by: 53.6 }, points: TRESTLE_POINTS, feeds: 'right' },
   { id: 'viaduct', label: 'STONE VIADUCT', mouth: { ax: mirrorX(13.4), ay: 53.6, bx: mirrorX(9.2), by: 52 }, points: VIADUCT_POINTS, feeds: 'left' },
+  { id: 'summitSpiral', label: 'SUMMIT SPIRAL', mouth: { ax: 6.2, ay: 68.4, bx: 10.2, by: 70.4 }, points: SUMMIT_SPIRAL_POINTS, feeds: 'right' },
 ]);
 
 function bank(id, letters, ax, ay, dx, dy, size) {
@@ -115,6 +152,22 @@ export const DROP_BANKS = Object.freeze({
   steam: bank('steam', 'STEAM', 17.8, 58.6, 1, 0, 2.6),
   rail: bank('rail', 'RAIL', 4.9, 66.4, 0, -1, 2.6),
 });
+
+/** Six A-L-P-I-N-E standup targets mounted along the left (A-L-P) and right (I-N-E) playfield walls. */
+export const STANDUP_TARGETS = Object.freeze([
+  ...bank('alpine-left', 'ALP', 0.75, 39.6, 0, -1, 2.3).map((t, i) =>
+    Object.freeze({ ...t, id: `alpine:${i}`, bank: 'alpine-left', side: 'left', material: 'target', radius: 0.35 }),
+  ),
+  ...bank('alpine-right', 'INE', mirrorX(0.75), 39.6, 0, -1, 2.3).map((t, i) =>
+    Object.freeze({ ...t, id: `alpine:${i + 3}`, bank: 'alpine-right', side: 'right', material: 'target', radius: 0.35 }),
+  ),
+]);
+
+/** Both orbit spinners: left Tunnel Signal Spinner and right Gorge Canyon Spinner. */
+export const SPINNERS = Object.freeze([
+  Object.freeze({ id: 'tunnelSpinner', label: 'TUNNEL SIGNAL SPINNER', side: 'left', sensor: 'orbit-left-entry', x: 2.2, y: 54 }),
+  Object.freeze({ id: 'gorgeSpinner', label: 'GORGE CANYON SPINNER', side: 'right', sensor: 'orbit-right-entry', x: mirrorX(2.2), y: 54 }),
+]);
 
 export const TOP_LANES = Object.freeze([
   { id: 'lane-west', x: 17.6, ax: 14.2, bx: 20.95, y: 90.5 },
@@ -144,6 +197,28 @@ export const SHOTS = Object.freeze([
   { id: 'gorge', label: 'GORGE ORBIT', sensor: 'orbit-right-entry', signal: { x: mirrorX(6.4), y: 46.5 } },
 ]);
 
+/** All 18 real named pinball shots on the SWITCHBACK table with coordinates, triggers and base scores. */
+export const NAMED_SHOTS = Object.freeze([
+  Object.freeze({ id: 'tunnel', label: 'TUNNEL ORBIT', zone: 'left-orbit', x: 2.2, y: 50.0, trigger: 'sensor:orbit-left-entry', flipper: 'right', baseScore: 25_000 }),
+  Object.freeze({ id: 'trestle', label: 'TIMBER TRESTLE RAMP', zone: 'left-ramp', x: 11.3, y: 52.8, trigger: 'ramp:trestle', flipper: 'right', baseScore: 25_000 }),
+  Object.freeze({ id: 'roundhouse', label: 'ROUNDHOUSE SCOOP', zone: 'center-scoop', x: CX, y: 64.5, trigger: 'scoop:roundhouse', flipper: 'left', baseScore: 35_000 }),
+  Object.freeze({ id: 'viaduct', label: 'STONE VIADUCT RAMP', zone: 'right-ramp', x: mirrorX(11.3), y: 52.8, trigger: 'ramp:viaduct', flipper: 'left', baseScore: 25_000 }),
+  Object.freeze({ id: 'gorge', label: 'GORGE ORBIT', zone: 'right-orbit', x: mirrorX(2.2), y: 50.0, trigger: 'sensor:orbit-right-entry', flipper: 'left', baseScore: 25_000 }),
+  Object.freeze({ id: 'summitSpiral', label: 'SUMMIT SPIRAL RAMP', zone: 'upper-left-ramp', x: 8.2, y: 69.4, trigger: 'ramp:summitSpiral', flipper: 'express', baseScore: 28_000 }),
+  Object.freeze({ id: 'coal-bunker', label: 'COAL BUNKER SAUCER', zone: 'upper-right-saucer', x: 39.2, y: 83.2, trigger: 'saucer:coal-bunker', flipper: 'left', baseScore: 22_000 }),
+  Object.freeze({ id: 'steam-bank', label: 'S-T-E-A-M DROP BANK', zone: 'center-bank', x: CX, y: 58.6, trigger: 'drop-bank:steam', flipper: 'left', baseScore: 22_000 }),
+  Object.freeze({ id: 'rail-bank', label: 'R-A-I-L DROP BANK', zone: 'left-bank', x: 4.9, y: 61.2, trigger: 'drop-bank:rail', flipper: 'right', baseScore: 18_000 }),
+  Object.freeze({ id: 'alpine-left', label: 'A-L-P LEFT STANDUPS', zone: 'west-wall', x: 0.75, y: 36.1, trigger: 'standup:alpine-left', flipper: 'right', baseScore: 14_000 }),
+  Object.freeze({ id: 'alpine-right', label: 'I-N-E RIGHT STANDUPS', zone: 'east-wall', x: mirrorX(0.75), y: 36.1, trigger: 'standup:alpine-right', flipper: 'left', baseScore: 14_000 }),
+  Object.freeze({ id: 'summit-lanes', label: 'S-U-M-M-I-T ROLLOVERS', zone: 'top-lanes', x: CX, y: 90.5, trigger: 'sensor:lane-summit', flipper: 'plunger', baseScore: 15_000 }),
+  Object.freeze({ id: 'tunnel-spinner', label: 'TUNNEL SIGNAL SPINNER', zone: 'left-orbit', x: 2.2, y: 54.0, trigger: 'spinner:tunnelSpinner', flipper: 'right', baseScore: 12_000 }),
+  Object.freeze({ id: 'gorge-spinner', label: 'GORGE CANYON SPINNER', zone: 'right-orbit', x: mirrorX(2.2), y: 54.0, trigger: 'spinner:gorgeSpinner', flipper: 'left', baseScore: 12_000 }),
+  Object.freeze({ id: 'express-cross', label: 'UPPER EXPRESS CROSS-SHOT', zone: 'upper-right', x: 42.4, y: 68.0, trigger: 'flipper:express', flipper: 'express', baseScore: 18_000 }),
+  Object.freeze({ id: 'steam-domes', label: 'FIVE STEAM DOME CLUSTER', zone: 'upper-bumpers', x: CX, y: 81.5, trigger: 'bumper:dome-summit', flipper: 'plunger', baseScore: 9_000 }),
+  Object.freeze({ id: 'canyon-kickback', label: 'CANYON OUTLANE KICKBACK', zone: 'left-outlane', x: 1.8, y: 7.5, trigger: 'kickback:left', flipper: 'left', baseScore: 8_000 }),
+  Object.freeze({ id: 'brass-bridge', label: 'BRASS DRAIN BRIDGE SAVE', zone: 'center-drain', x: CX, y: 7.2, trigger: 'bridge:center', flipper: 'bridge', baseScore: 10_000 }),
+]);
+
 export const DRAIN = Object.freeze({
   y: -1.5,
   bridge: { x: CX, y: 7.2, r: 1.0 },
@@ -153,6 +228,6 @@ export const DRAIN = Object.freeze({
 export const PLUNGER = Object.freeze({ x: (W + TABLE.width) / 2, restY: 4.6, travel: 3.2, minSpeed: 118, maxSpeed: 330 });
 
 /** Where each lane-feed lands: which flipper an inlane, ramp or orbit return delivers to. */
-export const FEEDS = Object.freeze({ 'inlane-left': 'left', 'inlane-right': 'right', trestle: 'right', viaduct: 'left' });
+export const FEEDS = Object.freeze({ 'inlane-left': 'left', 'inlane-right': 'right', trestle: 'right', viaduct: 'left', summitSpiral: 'right' });
 
 export const BALL_START = Object.freeze({ x: PLUNGER.x, y: PLUNGER.restY + 1.4 });

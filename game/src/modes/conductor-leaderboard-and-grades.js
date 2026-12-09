@@ -6,13 +6,15 @@
 const STORAGE_KEY = 'switchback_pinball_conductor_v2';
 
 export const CONDUCTOR_BENCHMARKS = Object.freeze([
-  Object.freeze({ rank: 1, title: 'GRAND ALPINE CONDUCTOR', initials: 'SWR', score: 5_000_000, grade: 'S' }),
-  Object.freeze({ rank: 2, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 3_800_000, grade: 'S' }),
-  Object.freeze({ rank: 3, title: 'VIADUCT MASTER', initials: 'VDT', score: 2_500_000, grade: 'A' }),
-  Object.freeze({ rank: 4, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 1_500_000, grade: 'A' }),
-  Object.freeze({ rank: 5, title: 'GORGE DISPATCHER', initials: 'GRG', score: 750_000, grade: 'B' }),
-  Object.freeze({ rank: 6, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 350_000, grade: 'B' }),
-  Object.freeze({ rank: 7, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 120_000, grade: 'C' }),
+  Object.freeze({ rank: 1, title: 'GRAND TRANS-ALPINE MARSHAL', initials: 'GTM', score: 10_000_000, grade: 'S+' }),
+  Object.freeze({ rank: 2, title: 'IRON PASS INSPECTOR', initials: 'IPI', score: 7_500_000, grade: 'S+' }),
+  Object.freeze({ rank: 3, title: 'GRAND ALPINE CONDUCTOR', initials: 'SWR', score: 5_000_000, grade: 'S' }),
+  Object.freeze({ rank: 4, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 3_800_000, grade: 'S' }),
+  Object.freeze({ rank: 5, title: 'VIADUCT MASTER', initials: 'VDT', score: 2_500_000, grade: 'A' }),
+  Object.freeze({ rank: 6, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 1_500_000, grade: 'A' }),
+  Object.freeze({ rank: 7, title: 'GORGE DISPATCHER', initials: 'GRG', score: 750_000, grade: 'B' }),
+  Object.freeze({ rank: 8, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 350_000, grade: 'B' }),
+  Object.freeze({ rank: 9, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 120_000, grade: 'C' }),
 ]);
 
 /** Compute post-match Grade (S / A / B / C) from score plus skill & objective mastery. */

@@ -8,7 +8,7 @@ Built for the [make.fun Best Pinball Game Bounty](https://make.fun/bounty/best-p
 
 **Every ramp turns the turntable: follow the headlamp to build steam, burn steam to save your ball.**
 
-SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the browser on a deterministic **240 Hz** fixed-step collision solver, Three.js 3D dusk-gorge cabinet visuals, and **14 procedural Web Audio instruments** — zero network requests and zero external asset dependencies.
+SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the browser on a deterministic **480 Hz** fixed-step collision solver (8 substeps per 60 Hz frame), Three.js 3D dusk-gorge cabinet visuals, and **14 procedural Web Audio instruments** — zero network requests and zero external asset dependencies.
 
 ---
 
@@ -24,17 +24,17 @@ SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the 
 
 | Category | Specification |
 | --- | --- |
-| **Physics Engine** | Deterministic **240 Hz** fixed-step solver (`dt = 1/240 s`, up to 8 micro-steps), `6.5°` playfield slope, `27 mm` (`1.35 cm` radius) solid steel ball (`5/7` rolling inertia factor), live catch, drop catch, cradle & post-pass detection |
-| **Playfield Hardware** | `52 × 104 cm` cabinet (`48.6 cm` main playfield + shooter lane), **3 flippers** (Left, Right, Upper Express at `y = 68 cm`), **2 crossing 3D ramps** (`Timber Trestle` to `7.6 cm`, `Stone Viaduct` crossing `3.6 cm` overhead to `11.2 cm`), **3 Steam Dome pop bumpers**, **2 slingshots**, **S-T-E-A-M** (5) & **R-A-I-L** (4) drop-target banks, **3 top S-U-M-M-I-T rollover lanes**, Signal Spinner, Roundhouse Scoop, Canyon Kickback, and Brass Drain Bridge |
-| **6 Alpine Routes** | **Timberline Run** (`1,420 m`), **Gorge Viaduct** (`1,680 m`), **Snowshed Sprint** (`1,960 m`), **Signal Switchyard** (`2,180 m`), **Iron Trestle Haul** (`2,490 m`, 3×+ Steam gate), and **Summit Night Mail** (`2,840 m`) — each with station narrative, elevation profile, stage rules, dispatch telegraph, and hurry-up bonus |
-| **3-Ball Express Multiball** | Clear the `S-T-E-A-M` bank to qualify locks & relight Kickback; lock 3 carriages at the Roundhouse to launch 3-Ball Multiball with `75,000 × Steam` Ramp Jackpots, `2×` Cross-Ramp Double Jackpots, and `200,000 × Steam` Super Jackpots |
-| **Summit Express Wizard Mode** | Unlocked by completing all **6 Alpine Routes** or **3 Express Multiballs**. 60-second 3-ball gold finale across **4 escalating stages**, locked `3×` Steam floor, and `350,000 × Steam` Grand Summit Payouts |
-| **12 Practice Shot Drills** | Dedicated real-physics training drills (Forehand Trestle, Backhand Viaduct, Cross-Trestle Switchback, Tunnel & Gorge Orbits, Roundhouse Lock, Plunger Skill Shot, Brass Bridge Timing, Live Catch & Cradle, S-T-E-A-M & R-A-I-L Sweeps, Upper Express Flipper) with par time & star grading |
-| **16 Table Challenges** | Live milestone challenges across Bronze, Silver, and Gold tiers (`+25,000` each) |
-| **Live Telemetry & Service Menu** | Real-time Shot Accuracy, Flipper Bat Zone Heatmap (Base/Mid/Sweet/Tip), Ramp Velocity Histogram, Cradle Control Rating, Drain Forensics, Switchback Streak & Steam Dwell analytics, 50V Solenoid Coil Profiler, Rubber Elasticity Profiles, and **3 Operator Presets** (Standard Arcade, IFPA Tournament, Alpine Express 5-Ball) |
-| **Conductor Leaderboard** | Persistent Top-5 ladder (`5,000,000` Grand Alpine Conductor, `3,800,000` Summit Express Chief, `2,500,000` Viaduct Master, `1,500,000` Timberline Engineer, `750,000` Gorge Dispatcher) with S/A/B/C grading and classic **3-letter arcade initials entry** |
+| **Physics Engine** | Deterministic **480 Hz** fixed-step solver (`dt = 1/480 s`, 8 substeps per 60 Hz frame, up to 8 micro-steps), `6.5°` playfield slope, `27 mm` (`1.35 cm` radius) solid steel ball (`5/7` rolling inertia factor), live catch, drop catch, cradle & post-pass detection, plus deterministic **480 Hz Input Tape Recorder & Playback** |
+| **Playfield Hardware** | `52 × 104 cm` cabinet (`48.6 cm` main playfield + shooter lane), **3 flippers** (Left, Right, Upper Express at `y = 68 cm`), **3 elevated 3D ramps** (`Timber Trestle` to `7.6 cm`, `Stone Viaduct` to `11.2 cm`, and `Summit Spiral` wireform to `12.4 cm`), **5 Steam Dome pop bumpers** (3 main boiler domes + 2 Upper Signal Bumpers), **2 kickout saucers** (`Roundhouse Scoop` + `Coal Bunker Saucer`), **2 orbit spinners** (`Tunnel Signal Spinner` + `Gorge Canyon Spinner`), **9 drop targets** (`S-T-E-A-M` 5 + `R-A-I-L` 4), **6 standup targets** (`A-L-P-I-N-E`), **3 top S-U-M-M-I-T rollover lanes**, **2 slingshots**, Canyon Kickback, and Brass Drain Bridge |
+| **18 Named Shots & 48 Named Combos** | **18 Named Shots** mapped to real playfield triggers and **48 Named Alpine Railway Combos** (24 two-shot + 24 three-shot chains including *Iron Zigzag*, *Viaduct Double-Back*, *Summit Spiral Switch*, *Night Mail Express*, *Trans-Alpine Trident*, *Canyon Crossfire*) with dynamic ramp-extended timing window & chain escalation |
+| **36 Alpine Route Legs & 36 Station Awards** | **6 Alpine Mountain Railway Lines** (*Timberline Run*, *Gorge Viaduct*, *Snowshed Sprint*, *Signal Switchyard*, *Iron Trestle Haul*, *Summit Night Mail*) expanded into **36 playable station legs** (`1,120 m` → `2,840 m`) with **36 Station Awards** granting instant payouts, Steam surges, `+1×` Bonus steps, Kickback relights, Lock qualifications, and Spinner overdrive |
+| **6 Playable Multiball Modes** | *Roundhouse 3-Ball Express*, *Coal Bunker 2-Ball Stoker*, *Overpressure 3-Ball Steam Frenzy*, *Switchyard Crossing 4-Ball*, *Avalanche Rescue 4-Ball*, and *Grand Trans-Alpine 4-Ball Wizard* — with Ramp Jackpots, `2×` Cross-Ramp Double Jackpots, and Saucer Super Jackpots |
+| **3 Distinct Wizard Modes** | *Glacier Midnight Express* (45 s 3-ball mini-wizard), *Avalanche Rescue Run* (50 s 4-ball mini-wizard), and *Grand Trans-Alpine Finale* (75 s 4-ball 4-stage grand finale with `4×` Steam floor and `500,000 × Steam` Grand Finale Payouts) |
+| **24 Practice Shot Drills** | Dedicated real-physics 480 Hz training drills covering Forehand Trestle, Backhand Viaduct, Summit Spiral Wireform, Coal Bunker Saucer, `A-L-P-I-N-E` Standups, Gorge Spinner Whip, 4-Ball Multiball Control, Backhand Cross-Ramp, Named Combo Chaining, Upper Flipper to Spiral, Five-Dome Churn, Drop Catch & Post Pass, and `S-U-M-M-I-T` Lane Change with par time & 3-star grading |
+| **40 Alpine Trophies, 24 Conductor Ranks & 10× Bonus** | **40 Playable Alpine Trophies & Achievements** (16 core table challenges + 24 master trophies across Bronze/Silver/Gold/Platinum), **24 Conductor Ranks** from *Apprentice Oiler* up to **10,000,000** *Grand Trans-Alpine Marshal*, and a **10× End-of-Ball Bonus Multiplier Ladder** with `8×+` Bonus Hold carry-over |
+| **Live Telemetry & Service Menu** | Real-time Shot Accuracy, Flipper Bat Zone Heatmap (Base/Mid/Sweet/Tip), 3-Ramp Velocity Histogram, Cradle Control Rating, Drain Forensics, Switchback Streak & Steam Dwell analytics, 50V Solenoid Coil Profiler, Rubber Elasticity Profiles, and **3 Operator Presets** (Standard Arcade, IFPA Tournament, Alpine Express 5-Ball) |
 | **Procedural Web Audio** | **14 Web Audio instruments**: flipper/rubber snaps, brass dome bells, steam whistle chords, turntable gear-motor hum, drop-target clunks, scoop solenoid kicker, metal wireform roll, wooden cabinet replay knocker, 60 Hz tilt relay buzz, Summit brass fanfare, high-score victory melody, and dynamic alpine dusk wind & boiler ambience |
-| **Codebase Architecture** | **120 source modules** organized cleanly by domain (`physics/`, `table/`, `rules/`, `modes/`, `routes/`, `drills/`, `telemetry/`, `mechanics/`, `toys/`, `render3d/`, `lights/`, `hud/`, `audio/`, `input/`, `screens/`, `boot/`) |
+| **Codebase Architecture** | **167 source modules** organized cleanly by domain (`physics/`, `table/`, `rules/`, `modes/`, `combos/`, `multiballs/`, `wizards/`, `timetables/`, `trophies/`, `routes/`, `drills/`, `replay/`, `telemetry/`, `mechanics/`, `toys/`, `render3d/`, `lights/`, `hud/`, `audio/`, `input/`, `screens/`, `boot/`) |
 
 ---
 
@@ -48,10 +48,10 @@ SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the 
 | **Burn Steam — Brass Bridge Save** | `B`, `E`, or `W` | — |
 | **Cabinet Nudge** (Left / Right / Up) | `X` / `.` / `↑` *(2 warnings, 3rd = TILT)* | — |
 | **Start / Play Again** | `Enter` | Click button |
-| **12 Practice Shot Drills / 16 Challenges** | `D` / `C` *(from Attract Menu)* | Click button |
+| **24 Practice Shot Drills / 40 Trophies & Challenges** | `D` / `C` *(from Attract Menu)* | Click button |
 | **Operator Rule Presets & Diagnostics** | `O` *(keys `1` / `2` / `3` select preset)* | Click card |
 | **Shot & Physics Telemetry Inspector** | `T` | — |
-| **Rules & 6-Route Almanac** | `H` *(keys `1` / `2` / `3` switch tabs)* | Click tab |
+| **Rules & Alpine Almanac** | `H` *(keys `1` / `2` / `3` switch tabs)* | Click tab |
 | **Pause / Mute Audio** | `P` / `M` | — |
 
 ---

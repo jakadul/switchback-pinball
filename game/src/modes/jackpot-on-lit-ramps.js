@@ -12,7 +12,7 @@ export const JACKPOT_TUNING = Object.freeze({
 
 export function createRampJackpotTracker() {
   const state = {
-    litRamps: new Set(['trestle', 'viaduct']),
+    litRamps: new Set(['trestle', 'viaduct', 'summitSpiral']),
     lastRampId: null,
     crossWindow: 0,
     jackpotsCollected: 0,
@@ -24,7 +24,7 @@ export function createRampJackpotTracker() {
   };
 
   function armForMultiball() {
-    state.litRamps = new Set(['trestle', 'viaduct']);
+    state.litRamps = new Set(['trestle', 'viaduct', 'summitSpiral']);
     state.lastRampId = null;
     state.crossWindow = 0;
     state.superJackpotLit = false;
@@ -32,12 +32,11 @@ export function createRampJackpotTracker() {
     state.lastPayout = null;
   }
 
-  /** Score a ramp shot during Express Multiball. */
+  /** Score a ramp shot during Express Multiball (supports all 3 elevated ramps). */
   function onRampMade(rampId, steamMultiplier = 1) {
     if (!state.litRamps.has(rampId)) return null;
 
-    const opposite = rampId === 'trestle' ? 'viaduct' : 'trestle';
-    const isCrossDouble = state.crossWindow > 0 && state.lastRampId === opposite;
+    const isCrossDouble = state.crossWindow > 0 && state.lastRampId !== null && state.lastRampId !== rampId;
     const base = scaleBySteam(SCORE_VALUES.jackpotBase, steamMultiplier);
     const points = isCrossDouble ? base * SCORE_VALUES.doubleJackpotMultiplier : base;
 

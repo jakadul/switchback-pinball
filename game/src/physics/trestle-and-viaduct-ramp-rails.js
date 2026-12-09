@@ -1,10 +1,12 @@
-// The two crossing elevated ramps: the Timber Trestle (left mouth, lands in the right inlane) and
-// the Stone Viaduct (right mouth, lands in the left inlane). A ball crossing a mouth upward is
-// handed to the rails: it then moves along the ramp's 3D path by arc length, slowed by the climb
-// (real gravity along the rail tangent) and by rail drag. A shot too weak to clear the apex stalls
-// and rolls back out of the mouth; a made ramp drops onto its inlane wireform heading for a flipper.
+// The three elevated 3D ramps: the Timber Trestle (left mouth -> right inlane), the Stone Viaduct
+// (right mouth -> left inlane), and the high Summit Spiral wireform (upper-left mouth -> loops
+// behind the turntable -> right inlane). A ball crossing a mouth upward is handed to the rails:
+// it moves along the 3D spline by arc length, slowed by tangential climb gravity and rail drag.
+// A shot too weak to clear the apex stalls and rolls back out; a made ramp drops onto its inlane.
 import { G_RISE, G_SLOPE, RAMP, buildPath, crossedSegment, samplePath } from '../core/math-and-constants.js';
 import { advanceRoll, ballSpeed } from './ball-with-real-weight.js';
+
+export const RAMP_IDS = Object.freeze(['trestle', 'viaduct', 'summitSpiral']);
 
 const at = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 };
 
@@ -36,7 +38,8 @@ export function minimumEntrySpeed(ramp) {
 function enter(ramp, ball, events) {
   samplePath(ramp.path, 0, at);
   const along = ball.vx * at.tx + ball.vy * at.ty;
-  ball.ramp = { id: ramp.id, s: 0.01, v: Math.max(along, ballSpeed(ball) * 0.85), passedApex: false };
+  const preserveFactor = ramp.id === 'summitSpiral' ? 0.92 : 0.85;
+  ball.ramp = { id: ramp.id, s: 0.01, v: Math.max(along, ballSpeed(ball) * preserveFactor), passedApex: false };
   ramp.riders += 1;
   events.push({ type: 'ramp-enter', id: ramp.id, ballId: ball.id, speed: ball.ramp.v });
 }

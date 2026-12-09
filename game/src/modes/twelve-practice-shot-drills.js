@@ -1,6 +1,7 @@
-// 12 focused Practice Shot Drills built on the real 240Hz physics table. Assembles the 12
-// dedicated drill modules under `src/drills/` — each with exact ball spawn physics, target-zone
-// geometry, flipper timing windows, coaching tips, and par-score/star grading.
+// 24 focused Practice Shot Drills built on the real 480Hz physics table. Assembles all 24
+// dedicated drill modules under `src/drills/` — the original 12 core drills plus 12 advanced
+// drills covering Summit Spiral, Coal Bunker Saucer, A-L-P-I-N-E standups, Gorge Spinner,
+// 4-Ball Multiball Control, Backhand Cross-Ramp, Named Combo Chaining, and 5-Dome Steam Churn.
 import { FOREHAND_TRESTLE_DRILL, evaluateForehandTrestle } from '../drills/forehand-trestle-drill.js';
 import { BACKHAND_VIADUCT_DRILL, evaluateBackhandViaduct } from '../drills/backhand-viaduct-drill.js';
 import { CROSS_TRESTLE_SWITCHBACK_DRILL, evaluateCrossTrestleSwitchback } from '../drills/cross-trestle-switchback-drill.js';
@@ -13,8 +14,20 @@ import { LIVE_CATCH_TRAP_DRILL, evaluateLiveCatchTrap } from '../drills/live-cat
 import { STEAM_DROP_SWEEP_DRILL, evaluateSteamDropSweep } from '../drills/steam-drop-sweep-drill.js';
 import { RAIL_DROP_SWEEP_DRILL, evaluateRailDropSweep } from '../drills/rail-drop-sweep-drill.js';
 import { EXPRESS_UPPER_FLIPPER_DRILL, evaluateExpressUpperFlipper } from '../drills/express-upper-flipper-drill.js';
+import { SUMMIT_SPIRAL_WIREFORM_DRILL, evaluateSummitSpiralWireform } from '../drills/summit-spiral-wireform-drill.js';
+import { COAL_BUNKER_SAUCER_DRILL, evaluateCoalBunkerSaucer } from '../drills/coal-bunker-saucer-drill.js';
+import { ALPINE_LEFT_STANDUPS_DRILL, evaluateAlpineLeftStandups } from '../drills/alpine-left-standups-drill.js';
+import { ALPINE_RIGHT_STANDUPS_DRILL, evaluateAlpineRightStandups } from '../drills/alpine-right-standups-drill.js';
+import { GORGE_SPINNER_WHIP_DRILL, evaluateGorgeSpinnerWhip } from '../drills/gorge-spinner-whip-drill.js';
+import { BACKHAND_CROSS_RAMP_DRILL, evaluateBackhandCrossRamp } from '../drills/backhand-cross-ramp-drill.js';
+import { COMBO_CHAIN_TRIPLE_DRILL, evaluateComboChainTriple } from '../drills/combo-chain-triple-drill.js';
+import { FOUR_BALL_MULTIBALL_CONTROL_DRILL, evaluateFourBallMultiballControl } from '../drills/four-ball-multiball-control-drill.js';
+import { UPPER_FLIPPER_SPIRAL_FEED_DRILL, evaluateUpperFlipperSpiralFeed } from '../drills/upper-flipper-spiral-feed-drill.js';
+import { FIVE_DOME_STEAM_CHURN_DRILL, evaluateFiveDomeSteamChurn } from '../drills/five-dome-steam-churn-drill.js';
+import { DROP_CATCH_POST_PASS_DRILL, evaluateDropCatchPostPass } from '../drills/drop-catch-post-pass-drill.js';
+import { SUMMIT_ROLLOVER_LANE_CHANGE_DRILL, evaluateSummitRolloverLaneChange } from '../drills/summit-rollover-lane-change-drill.js';
 
-export const PRACTICE_DRILLS = Object.freeze([
+export const CORE_TWELVE_DRILLS = Object.freeze([
   FOREHAND_TRESTLE_DRILL,
   BACKHAND_VIADUCT_DRILL,
   CROSS_TRESTLE_SWITCHBACK_DRILL,
@@ -29,6 +42,25 @@ export const PRACTICE_DRILLS = Object.freeze([
   EXPRESS_UPPER_FLIPPER_DRILL,
 ]);
 
+export const ALL_TWENTY_FOUR_DRILLS = Object.freeze([
+  ...CORE_TWELVE_DRILLS,
+  SUMMIT_SPIRAL_WIREFORM_DRILL,
+  COAL_BUNKER_SAUCER_DRILL,
+  ALPINE_LEFT_STANDUPS_DRILL,
+  ALPINE_RIGHT_STANDUPS_DRILL,
+  GORGE_SPINNER_WHIP_DRILL,
+  BACKHAND_CROSS_RAMP_DRILL,
+  COMBO_CHAIN_TRIPLE_DRILL,
+  FOUR_BALL_MULTIBALL_CONTROL_DRILL,
+  UPPER_FLIPPER_SPIRAL_FEED_DRILL,
+  FIVE_DOME_STEAM_CHURN_DRILL,
+  DROP_CATCH_POST_PASS_DRILL,
+  SUMMIT_ROLLOVER_LANE_CHANGE_DRILL,
+]);
+
+/** Backward-compatible export carrying all 24 playable shot drills. */
+export const PRACTICE_DRILLS = ALL_TWENTY_FOUR_DRILLS;
+
 const DRILL_EVALUATORS = Object.freeze({
   'forehand-trestle': evaluateForehandTrestle,
   'backhand-viaduct': evaluateBackhandViaduct,
@@ -42,6 +74,18 @@ const DRILL_EVALUATORS = Object.freeze({
   'steam-drop-sweep': evaluateSteamDropSweep,
   'rail-drop-sweep': evaluateRailDropSweep,
   'express-upper-flipper': evaluateExpressUpperFlipper,
+  'summit-spiral-wireform': evaluateSummitSpiralWireform,
+  'coal-bunker-saucer': evaluateCoalBunkerSaucer,
+  'alpine-left-standups': evaluateAlpineLeftStandups,
+  'alpine-right-standups': evaluateAlpineRightStandups,
+  'gorge-spinner-whip': evaluateGorgeSpinnerWhip,
+  'backhand-cross-ramp': evaluateBackhandCrossRamp,
+  'combo-chain-triple': evaluateComboChainTriple,
+  'four-ball-multiball-control': evaluateFourBallMultiballControl,
+  'upper-flipper-spiral-feed': evaluateUpperFlipperSpiralFeed,
+  'five-dome-steam-churn': evaluateFiveDomeSteamChurn,
+  'drop-catch-post-pass': evaluateDropCatchPostPass,
+  'summit-rollover-lane-change': evaluateSummitRolloverLaneChange,
 });
 
 /** Evaluate a drill attempt using its dedicated drill grading module. */
@@ -86,21 +130,28 @@ export function createPracticeDrillRunner() {
     if (!d || state.passed || state.failed) return { progressed: false, passed: false };
 
     const g = d.goal;
-    let matched = false;
-    if (g.type === 'ramp' && kind === 'ramp-made' && payload.id === g.target) matched = true;
-    else if (g.type === 'cross-ramp' && kind === 'cross-ramp') matched = true;
-    else if (g.type === 'shot' && kind === 'shot' && payload.id === g.target) matched = true;
-    else if (g.type === 'skill-shot' && kind === 'skill-shot') matched = true;
-    else if (g.type === 'bridge-save' && kind === 'bridge-save') matched = true;
-    else if (g.type === 'control' && (kind === 'live-catch' || kind === 'cradle' || kind === 'drop-catch')) {
-      matched = true;
+    let delta = 0;
+    if (g.type === 'ramp' && kind === 'ramp-made' && (g.target === 'any' || payload.id === g.target)) delta = 1;
+    else if (g.type === 'cross-ramp' && kind === 'cross-ramp') delta = 1;
+    else if (g.type === 'shot' && kind === 'shot' && payload.id === g.target) delta = 1;
+    else if (g.type === 'saucer' && kind === 'saucer' && payload.id === g.target) delta = 1;
+    else if (g.type === 'standup-bank' && kind === 'standup-target' && (g.target === 'any' || payload.bank === g.target)) delta = 1;
+    else if (g.type === 'spinner-clicks' && kind === 'spinner-click' && (g.target === 'any' || payload.spinnerId === g.target)) {
+      delta = Math.max(1, Number(payload.clicks) || 1);
+    } else if (g.type === 'named-combo' && kind === 'named-combo') delta = 1;
+    else if (g.type === 'bumper-hits' && kind === 'bumper') delta = 1;
+    else if (g.type === 'top-lane-complete' && kind === 'top-lane-complete') delta = 1;
+    else if (g.type === 'skill-shot' && kind === 'skill-shot') delta = 1;
+    else if (g.type === 'bridge-save' && kind === 'bridge-save') delta = 1;
+    else if (g.type === 'control' && (kind === 'live-catch' || kind === 'cradle' || kind === 'drop-catch' || kind === 'post-pass')) {
+      delta = 1;
       state.lastControlTech = kind;
-    } else if (g.type === 'drop-bank-hits' && kind === 'drop-target' && payload.bank === g.target) matched = true;
-    else if (g.type === 'bumper-or-ramp' && (kind === 'bumper' || kind === 'ramp-made')) matched = true;
+    } else if (g.type === 'drop-bank-hits' && kind === 'drop-target' && payload.bank === g.target) delta = 1;
+    else if (g.type === 'bumper-or-ramp' && (kind === 'bumper' || kind === 'ramp-made')) delta = 1;
 
-    if (!matched) return { progressed: false, passed: false };
+    if (delta <= 0) return { progressed: false, passed: false };
 
-    state.progress += 1;
+    state.progress = Math.min(g.count, state.progress + delta);
     if (state.progress >= g.count) {
       state.passed = true;
       state.completedIds.add(d.id);

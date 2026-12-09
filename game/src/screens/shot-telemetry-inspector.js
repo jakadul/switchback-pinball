@@ -1,7 +1,7 @@
 // Shot Telemetry Inspector ([T]): live pinball analytics & physics audit drawer reading straight
 // from `snapshot.telemetry` and `snapshot.mechanics`. Displays per-shot headlamp accuracy bars,
 // flipper-bat impact zone heat (Base/Mid/Sweet/Tip), ramp entry velocity histogram, cradle control
-// score, drain forensics diagnosis, and 240Hz input/audit coaching tips.
+// score, drain forensics diagnosis, and 480Hz input/audit coaching tips.
 import { el, formatScore, injectStyles, setText } from '../hud/giant-score-and-best.js';
 import { INPUT_TYPES } from '../input/input-buffer-and-replay.js';
 
@@ -48,7 +48,7 @@ export function createShotTelemetryInspector(host, { onClose } = {}) {
   const card = el('div', 'screen-card tel-card', [
     el('div', 'tel-head', [
       el('h2', 'tel-title', 'SHOT TELEMETRY INSPECTOR'),
-      el('span', 'screen-kicker', `240Hz AUDIT · ${channelCount} INPUT CHANNELS`),
+      el('span', 'screen-kicker', `480Hz AUDIT · ${channelCount} INPUT CHANNELS`),
     ]),
     el('div', 'tel-kpis', [
       kpi('PTS / MIN', kpiPpm),
@@ -64,7 +64,7 @@ export function createShotTelemetryInspector(host, { onClose } = {}) {
     ]),
     el('div', 'tel-box', [el('h3', '', 'OPERATOR DIAGNOSTIC ADVICE'), adviceList]),
     el('div', 'tel-foot', [
-      el('span', '', 'All figures recorded live from 240Hz collision & rules events'),
+      el('span', '', 'All figures recorded live from 480Hz collision & rules events'),
       closeBtn,
     ]),
   ]);

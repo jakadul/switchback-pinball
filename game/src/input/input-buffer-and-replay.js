@@ -1,5 +1,5 @@
-// Precision 240Hz Input Buffer & Deterministic Input Replay engine.
-// Captures player actions at exact physics tick boundaries so live play has sub-frame input
+// Precision 480Hz Input Buffer & Deterministic Input Replay engine.
+// Captures player actions at exact 480Hz physics tick boundaries so live play has sub-frame input
 // accuracy and every match or automated physics test can be recorded and replayed bit-for-bit.
 
 export const INPUT_TYPES = Object.freeze({
@@ -63,8 +63,8 @@ export function createInputBuffer({ record = false, maxPending = 128 } = {}) {
 
   function exportReplay({ seed = 1, ballsPerMatch = 3 } = {}) {
     return {
-      version: 1,
-      hz: 240,
+      version: 2,
+      hz: 480,
       seed,
       ballsPerMatch,
       events: recorded.map((e) => ({ tick: e.tick, type: e.type, payload: { ...e.payload } })),

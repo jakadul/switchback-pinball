@@ -30,9 +30,10 @@ export const BALL = Object.freeze({
 });
 
 export const PHYSICS = Object.freeze({
-  hz: 240,
-  dt: 1 / 240,
-  maxStepsPerFrame: 16, // a long stall is dropped, not replayed
+  hz: 480,
+  dt: 1 / 480,
+  substepsPerFrame60: 8, // 8 deterministic physics substeps per 60 Hz render frame
+  maxStepsPerFrame: 32, // a long stall is dropped, not replayed (up to 4 frames catch-up)
   maxMicroSteps: 8,
   travelPerMicroStep: BALL.radius * 0.5, // the ball never moves more than half its radius unchecked
   restingSpeed: 10, // impacts slower than this do not bounce

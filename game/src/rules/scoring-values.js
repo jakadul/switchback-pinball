@@ -25,6 +25,10 @@ export const SCORE_VALUES = Object.freeze({
   dropTargetHit: 3_500,
   steamBankComplete: 22_000,
   railBankComplete: 18_000,
+  standupTargetHit: 3_000,
+  alpineBankComplete: 28_000,
+  summitSpiralRamp: 14_000,
+  coalBunkerSaucer: 12_000,
   topLaneRollover: 2_500,
   topLaneComplete: 15_000,
   spinnerClickBase: 750,
@@ -49,13 +53,16 @@ export const SCORE_VALUES = Object.freeze({
   wizardShotBase: 50_000,
   wizardGrandPayout: 350_000,
   challengeReward: 25_000,
+  trophyReward: 30_000,
+  namedComboBase: 18_000,
+  stationAwardBase: 20_000,
 });
 
 export const MULTIPLIER_LIMITS = Object.freeze({
   steamMin: 1,
   steamMax: 6,
   bonusMin: 1,
-  bonusMax: 6,
+  bonusMax: 10,
   comboCap: 12,
 });
 

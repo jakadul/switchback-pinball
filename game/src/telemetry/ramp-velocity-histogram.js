@@ -37,6 +37,7 @@ export function createRampVelocityHistogram() {
   const ramps = {
     trestle: emptyRampStats('trestle'),
     viaduct: emptyRampStats('viaduct'),
+    summitSpiral: emptyRampStats('summitSpiral'),
   };
   const activeEntries = new Map(); // ballId -> { rampId, enterSec, entrySpeed }
   let lastMadeRamp = null;
@@ -110,26 +111,29 @@ export function createRampVelocityHistogram() {
   function snapshot() {
     const t = formatRamp(ramps.trestle);
     const v = formatRamp(ramps.viaduct);
+    const s = formatRamp(ramps.summitSpiral);
     const combinedBuckets = {
-      slow: t.buckets.slow + v.buckets.slow,
-      climb: t.buckets.climb + v.buckets.climb,
-      fast: t.buckets.fast + v.buckets.fast,
-      express: t.buckets.express + v.buckets.express,
+      slow: t.buckets.slow + v.buckets.slow + s.buckets.slow,
+      climb: t.buckets.climb + v.buckets.climb + s.buckets.climb,
+      fast: t.buckets.fast + v.buckets.fast + s.buckets.fast,
+      express: t.buckets.express + v.buckets.express + s.buckets.express,
     };
     return {
-      totalEntries: t.entries + v.entries,
-      totalCompletions: t.completions + v.completions,
+      totalEntries: t.entries + v.entries + s.entries,
+      totalCompletions: t.completions + v.completions + s.completions,
       crossRampTransfers: crossRampCount,
       fastestCrossSec: Number.isFinite(fastestCrossSec) ? Number(fastestCrossSec.toFixed(2)) : null,
       combinedBuckets,
       trestle: t,
       viaduct: v,
+      summitSpiral: s,
     };
   }
 
   function reset() {
     ramps.trestle = emptyRampStats('trestle');
     ramps.viaduct = emptyRampStats('viaduct');
+    ramps.summitSpiral = emptyRampStats('summitSpiral');
     activeEntries.clear();
     lastMadeRamp = null;
     lastMadeSec = -10;

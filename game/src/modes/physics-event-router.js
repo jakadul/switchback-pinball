@@ -1,41 +1,18 @@
-// Routes raw 240Hz physics solver events (ramps, sensors, bumpers, drop targets, Roundhouse scoop,
-// kickback, bridge save, flipper catches, drains) into SWITCHBACK's rule and mode controllers.
-// Extracted from match-state-machine.js so state transitions and event routing stay cleanly separated.
+// Routes core 480Hz physics solver events (ramps, sensors, bumpers, drop targets, Roundhouse scoop,
+// kickback, bridge save, flipper catches, drains) and delegates expanded hardware/depth rules to
+// `expanded-systems-router.js`.
 import { SCORE_VALUES, STEAM_DELTAS, scaleBySteam } from '../rules/scoring-values.js';
 import { BALL_SAVE_TUNING } from '../rules/ball-save-and-tilt.js';
+import { createExpandedSystemsRouter } from './expanded-systems-router.js';
 
-/**
- * Create the event dispatcher bound to all live rule, mode, physics and match helpers.
- */
 export function createPhysicsEventRouter(ctx) {
   const {
-    physics,
-    match,
-    headlamp,
-    steam,
-    bridgeSave,
-    kickback,
-    roundhouse,
-    ballSaveTilt,
-    dropBanks,
-    topLanes,
-    skillCombo,
-    control,
-    spinner,
-    routes,
-    multiball,
-    wizard,
-    drills,
-    telemetry,
-    mechanics,
-    emit,
-    addCallout,
-    addScore,
-    syncHeadlampFlags,
-    spawnAutoMultiballExtra,
-    triggerMultiballStart,
-    triggerWizardStart,
-    handleDrain,
+    physics, match, headlamp, steam, bridgeSave, kickback, roundhouse, ballSaveTilt,
+    dropBanks, topLanes, skillCombo, control, spinner, routes, multiball, wizard, drills,
+    alpineCombos, multiballManager, wizardTracker, accolades, telemetry, mechanics,
+    emit, addCallout, addScore, syncHeadlampFlags, spawnAutoMultiballExtra,
+    triggerExtraMultiballStart, triggerMultiballStart, triggerWizardStart,
+    checkAllWizardQualifications, handleDrain,
   } = ctx;
 
   function checkDrillProgress(out, kind, payload = {}) {
@@ -48,6 +25,8 @@ export function createPhysicsEventRouter(ctx) {
     }
   }
 
+  const expanded = createExpandedSystemsRouter({ ...ctx, checkDrillProgress });
+
   function handleRouteResult(out, rt) {
     if (!rt || !rt.advanced) return;
     addScore(out, rt.points, rt.completed ? `route-complete:${rt.route.id}` : `route-step:${rt.route.id}`);
@@ -55,16 +34,16 @@ export function createPhysicsEventRouter(ctx) {
     if (rt.completed) {
       addCallout(out, 'route-complete', `ROUTE COMPLETE: ${rt.route.name}`, `+${rt.timeBonus.toLocaleString()} TIME BONUS`, rt.points);
       telemetry?.timeline.recordEvent('route-complete', `ROUTE: ${rt.route.name}`, {
-        ballNumber: match.ballNumber,
-        elapsedSec: match.elapsed,
-        scoreDelta: rt.points,
-        totalScore: match.score,
+        ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: rt.points, totalScore: match.score,
       });
       emit(out, { type: 'route-complete', route: rt.route, points: rt.points });
-      if (wizard.checkQualification({ routesCompleted: routes.snapshot().completedCount, multiballsStarted: roundhouse.snapshot().multiballsStarted })) {
-        addCallout(out, 'wizard-ready', 'SUMMIT WIZARD QUALIFIED!', 'SHOOT ROUNDHOUSE');
-        emit(out, { type: 'wizard-qualified' });
-      }
+      checkAllWizardQualifications(out);
+      const avStart = multiballManager.checkAvalancheQualification({
+        routesCompleted: routes.snapshot().completedCount,
+        bridgeSaves: bridgeSave.snapshot().savesTotal,
+        currentActiveBalls: physics.activeBalls().length,
+      });
+      if (avStart.started) triggerExtraMultiballStart(out, avStart);
     } else {
       emit(out, { type: 'route-step', route: rt.route, nextStep: rt.nextStep, points: rt.points });
     }
@@ -74,37 +53,22 @@ export function createPhysicsEventRouter(ctx) {
     const mult = steam.multiplier();
     const res = headlamp.handleShot(shotId, { isRamp });
     if (res.wasLit) match.litShotsTotal += 1;
-
     if (res.turntableTurned) {
       telemetry?.streaks.recordTurntableTurn();
       emit(out, { type: 'turntable-turn', from: shotId, to: res.newLitShot, angle: res.targetAngle });
     }
 
-    if (wizard.snapshot().active) {
-      const wRes = wizard.onShot(shotId, mult);
-      if (wRes) {
-        addScore(out, wRes.points, wRes.kind);
-        addCallout(out, wRes.kind, wRes.kind === 'grand-summit-payout' ? 'GRAND SUMMIT PAYOUT!' : 'SUMMIT WIZARD SHOT', shotId.toUpperCase(), wRes.points);
-        emit(out, { type: wRes.kind, ...wRes });
-      }
-    }
-
-    if (multiball.snapshot().active && isRamp) {
-      const jp = multiball.onRampMade(shotId, mult);
-      if (jp) {
-        addScore(out, jp.points, jp.kind);
-        addCallout(out, jp.kind, jp.kind === 'double-jackpot' ? 'DOUBLE JACKPOT!' : 'EXPRESS JACKPOT!', `${mult}× STEAM`, jp.points);
-        emit(out, { type: jp.kind, ...jp });
-      }
-    }
+    expanded.routeModeShot(out, shotId, { isRamp, mult });
 
     const base = res.wasLit
       ? SCORE_VALUES.litShotBase
-      : isRamp
-        ? SCORE_VALUES.unlitRamp
-        : shotId === 'roundhouse'
-          ? SCORE_VALUES.roundhouseScoop
-          : SCORE_VALUES.unlitOrbit;
+      : shotId === 'summitSpiral'
+        ? SCORE_VALUES.summitSpiralRamp
+        : isRamp
+          ? SCORE_VALUES.unlitRamp
+          : shotId === 'roundhouse'
+            ? SCORE_VALUES.roundhouseScoop
+            : SCORE_VALUES.unlitOrbit;
 
     const shotPoints = scaleBySteam(base, mult);
     addScore(out, shotPoints, res.wasLit ? `lit-shot:${shotId}` : `shot:${shotId}`);
@@ -120,10 +84,7 @@ export function createPhysicsEventRouter(ctx) {
     if (res.wasLit) {
       telemetry?.streaks.recordLitShot({ streak: res.streak, completedLap: res.completedLap, elapsedSec: match.elapsed });
       telemetry?.timeline.recordEvent('lit-shot', `SWITCHBACK ${shotId.toUpperCase()}`, {
-        ballNumber: match.ballNumber,
-        elapsedSec: match.elapsed,
-        scoreDelta: shotPoints,
-        totalScore: match.score,
+        ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: shotPoints, totalScore: match.score,
       });
       addCallout(out, 'lit-shot', `SWITCHBACK: ${shotId.toUpperCase()}`, `STEAM ${steam.multiplier()}× → ${res.newLitShot.toUpperCase()}`, shotPoints);
       emit(out, { type: 'lit-shot', shotId, nextLitShot: res.newLitShot, streak: res.streak, completedLap: res.completedLap });
@@ -147,6 +108,9 @@ export function createPhysicsEventRouter(ctx) {
       if (match.phase === 'drill-mode' && combo.isCrossRamp) checkDrillProgress(out, 'cross-ramp');
     }
 
+    expanded.processNamedCombo(out, shotId, steam.multiplier());
+    expanded.applyTimetableProgress(out, { kind: 'shot', target: shotId }, steam.multiplier());
+
     if (match.phase === 'playing') {
       if (!routes.activeRoute() && (res.wasLit || isRamp)) {
         const started = routes.startRoute();
@@ -168,7 +132,6 @@ export function createPhysicsEventRouter(ctx) {
   function processPhysicsEvent(ev, out) {
     emit(out, ev);
     if (ballSaveTilt.snapshot().tilted && ev.type !== 'drain') return;
-
     const mult = steam.multiplier();
 
     switch (ev.type) {
@@ -184,6 +147,11 @@ export function createPhysicsEventRouter(ctx) {
         mechanics?.solenoids.fire(ev.id);
         addScore(out, scaleBySteam(SCORE_VALUES.bumperHit, mult), 'bumper');
         steam.addSteam(STEAM_DELTAS.bumperHit);
+        expanded.applyTimetableProgress(out, { kind: 'bumper', tier: ev.tier ?? 'main' }, mult);
+        if (match.phase === 'playing') {
+          const mbRes = multiballManager.onBumperHit({ steamMultiplier: steam.multiplier(), currentActiveBalls: physics.activeBalls().length });
+          if (mbRes.started) triggerExtraMultiballStart(out, mbRes);
+        }
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'bumper');
         break;
       case 'slingshot':
@@ -198,6 +166,7 @@ export function createPhysicsEventRouter(ctx) {
         addScore(out, scaleBySteam(SCORE_VALUES.rubberPostHit, mult), 'rubber-post');
         break;
       case 'ramp-enter':
+        alpineCombos.onTransitEvent('ramp-enter');
         mechanics?.crossingGate.onRampEnter(ev.id);
         telemetry?.ramps.recordRampEnter({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
         break;
@@ -208,9 +177,19 @@ export function createPhysicsEventRouter(ctx) {
       case 'ramp-made':
         match.rampsThisBall += 1;
         match.rampsTotal += 1;
+        if (ev.id === 'summitSpiral') match.summitSpiralsTotal += 1;
         mechanics?.crossingGate.onRampMade(ev.id);
         telemetry?.ramps.recordRampMade({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
         handleMajorShot(out, ev.id, { isRamp: true });
+        break;
+      case 'standup-target':
+        expanded.handleStandupTarget(ev, out, mult);
+        break;
+      case 'coal-bunker-saucer':
+        expanded.handleCoalBunkerSaucer(out, mult);
+        break;
+      case 'saucer-eject':
+        mechanics?.solenoids.fire('coal-bunker-eject');
         break;
       case 'drop-target': {
         const res = dropBanks.onTargetHit(ev.id, mult);
@@ -223,10 +202,7 @@ export function createPhysicsEventRouter(ctx) {
           addCallout(out, 'bank-complete', `${res.bank.toUpperCase()} BANK COMPLETE!`, res.bank === 'steam' ? 'KICKBACK & LOCK LIT' : 'SPINNER 2× BOOST', res.points);
           if (res.relightKickback) {
             const kb = kickback.onSteamBankComplete(mult);
-            if (kb.relit) {
-              addScore(out, kb.points, 'kickback-relight');
-              emit(out, { type: 'kickback-relight', reason: 'steam-bank' });
-            }
+            if (kb.relit) { addScore(out, kb.points, 'kickback-relight'); emit(out, { type: 'kickback-relight', reason: 'steam-bank' }); }
           }
           if (res.qualifyLock) {
             roundhouse.qualifyLock();
@@ -236,15 +212,21 @@ export function createPhysicsEventRouter(ctx) {
             }
           }
           if (res.boostSpinner) spinner.boostSpinner();
+          expanded.processNamedCombo(out, res.bank === 'steam' ? 'steam-bank' : 'rail-bank', steam.multiplier());
+          expanded.applyTimetableProgress(out, { kind: 'bank', target: res.bank }, steam.multiplier());
           if (match.phase === 'playing') {
             handleRouteResult(out, routes.onProgressEvent({ kind: 'bank', target: res.bank, steamMultiplier: steam.multiplier() }));
+            const mbRes = multiballManager.onBankComplete(res.bank, physics.activeBalls().length);
+            if (mbRes.started) triggerExtraMultiballStart(out, mbRes);
           }
+          checkAllWizardQualifications(out);
           syncHeadlampFlags();
         }
         break;
       }
       case 'roundhouse-scoop': {
-        if (wizard.snapshot().qualified && !wizard.snapshot().active) {
+        alpineCombos.onTransitEvent('saucer-capture');
+        if ((wizard.snapshot().qualified || wizardTracker.nextQualifiedWizard()) && !wizard.snapshot().active && !wizardTracker.isActive()) {
           triggerWizardStart(out);
           break;
         }
@@ -259,15 +241,12 @@ export function createPhysicsEventRouter(ctx) {
           break;
         }
         const headlampAtRh = headlamp.snapshot().litShotId === 'roundhouse';
-        const lockRes = roundhouse.onScoopEntered({ headlampAtRoundhouse: headlampAtRh, inMultiball: false, steamMultiplier: mult });
+        const lockRes = roundhouse.onScoopEntered({ headlampAtRoundhouse: headlampAtRh, inMultiball: multiballManager.isAnyActive(), steamMultiplier: mult });
         if (lockRes.locked) {
           addScore(out, lockRes.points, 'car-lock');
           addCallout(out, 'car-locked', `LOCKED: ${lockRes.carName}`, `${lockRes.lockedCars}/3 CARRIAGES`, lockRes.points);
           telemetry?.timeline.recordEvent('car-locked', `LOCKED ${lockRes.carName}`, {
-            ballNumber: match.ballNumber,
-            elapsedSec: match.elapsed,
-            scoreDelta: lockRes.points,
-            totalScore: match.score,
+            ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: lockRes.points, totalScore: match.score,
           });
           emit(out, { type: 'car-locked', ...lockRes });
           if (lockRes.startMultiball) triggerMultiballStart(out);
@@ -283,12 +262,17 @@ export function createPhysicsEventRouter(ctx) {
         addScore(out, res.points, 'bridge-save');
         telemetry?.drains.recordSave('bridge');
         telemetry?.timeline.recordEvent('bridge-save', 'BRASS BRIDGE SAVE', {
-          ballNumber: match.ballNumber,
-          elapsedSec: match.elapsed,
-          scoreDelta: res.points,
-          totalScore: match.score,
+          ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: res.points, totalScore: match.score,
         });
         addCallout(out, 'bridge-save', 'BRASS BRIDGE SAVE!', 'STEAM WELL SPENT', res.points);
+        if (match.phase === 'playing') {
+          const avStart = multiballManager.checkAvalancheQualification({
+            routesCompleted: routes.snapshot().completedCount,
+            bridgeSaves: bridgeSave.snapshot().savesTotal,
+            currentActiveBalls: physics.activeBalls().length,
+          });
+          if (avStart.started) triggerExtraMultiballStart(out, avStart);
+        }
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'bridge-save');
         break;
       }
@@ -301,10 +285,7 @@ export function createPhysicsEventRouter(ctx) {
         addScore(out, res.points, 'kickback');
         telemetry?.drains.recordSave('kickback');
         telemetry?.timeline.recordEvent('kickback', 'CANYON KICKBACK', {
-          ballNumber: match.ballNumber,
-          elapsedSec: match.elapsed,
-          scoreDelta: res.points,
-          totalScore: match.score,
+          ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: res.points, totalScore: match.score,
         });
         addCallout(out, 'kickback', 'CANYON KICKBACK!', 'RELIGHT VIA S-T-E-A-M OR TUNNEL', res.points);
         break;
@@ -389,8 +370,12 @@ export function createPhysicsEventRouter(ctx) {
         if (match.phase === 'drill-mode') checkDrillProgress(out, 'skill-shot');
       }
       if (laneRes.completedSet) {
+        accolades.syncBonusMultiplier(laneRes.bonusMultiplier);
         addCallout(out, 'top-lane-complete', `BONUS ${laneRes.bonusMultiplier}×`, `S-U-M-M-I-T (${laneRes.summitLetter})`, laneRes.points);
         emit(out, { type: 'top-lane-complete', bonusMultiplier: laneRes.bonusMultiplier, letter: laneRes.summitLetter });
+        expanded.processNamedCombo(out, 'summit-lanes', steam.multiplier());
+        expanded.applyTimetableProgress(out, { kind: 'top-lane-set', target: 'summit' }, steam.multiplier());
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'top-lane-complete');
         if (match.phase === 'playing') {
           handleRouteResult(out, routes.onProgressEvent({ kind: 'top-lane-set', target: 'summit', steamMultiplier: steam.multiplier() }));
         }
@@ -398,5 +383,5 @@ export function createPhysicsEventRouter(ctx) {
     }
   }
 
-  return { processPhysicsEvent };
+  return { processPhysicsEvent, stepSubsystems: expanded.stepSubsystems };
 }

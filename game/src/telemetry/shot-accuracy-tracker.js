@@ -2,7 +2,15 @@
 // against the active locomotive headlamp target and flipper launch attempts. Computes real lit-shot
 // conversion percentages, per-target hit share, strongest/weakest lanes, and accuracy trend.
 
-export const TRACKED_SHOTS = Object.freeze(['tunnel', 'trestle', 'roundhouse', 'viaduct', 'gorge']);
+export const TRACKED_SHOTS = Object.freeze([
+  'tunnel',
+  'trestle',
+  'roundhouse',
+  'viaduct',
+  'gorge',
+  'summitSpiral',
+  'coal-bunker',
+]);
 
 const SHOT_LABELS = Object.freeze({
   tunnel: 'TUNNEL ORBIT',
@@ -10,6 +18,8 @@ const SHOT_LABELS = Object.freeze({
   roundhouse: 'ROUNDHOUSE',
   viaduct: 'STONE VIADUCT',
   gorge: 'GORGE ORBIT',
+  summitSpiral: 'SUMMIT SPIRAL',
+  'coal-bunker': 'COAL BUNKER',
 });
 
 function createShotBucket(id) {

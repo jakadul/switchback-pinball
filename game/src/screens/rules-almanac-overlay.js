@@ -5,6 +5,7 @@ import { el, formatScore, injectStyles } from '../hud/giant-score-and-best.js';
 import { SCORE_VALUES, STEAM_DELTAS, MULTIPLIER_LIMITS } from '../rules/scoring-values.js';
 import { SWITCHBACK_PATTERNS } from '../rules/switchback-route-sequence.js';
 import { ALPINE_ROUTES } from '../modes/route-catalog-six-lines.js';
+import { TABLE_SCOPE_COUNTS } from '../modes/match-snapshot-builder.js';
 import { DEFAULT_KEYMAP } from '../input/flippers-nudge-and-action-key.js';
 import { CAMERA_PRESETS } from '../input/camera-and-menu-controls.js';
 import { keyName } from './attract-and-mode-menu.js';
@@ -70,16 +71,12 @@ export function createRulesAlmanacOverlay(host, { onClose } = {}) {
         el('span', '', `Spend ${STEAM_DELTAS.bridgeBurnCost} Steam bars to pneumatically raise the Brass Drain Bridge (0.18 s rise, 8 s hold). Every save pays ${formatScore(SCORE_VALUES.bridgeSave)} and keeps your ball alive!`),
       ]),
       el('div', 'alm-item', [
-        el('strong', '', '3-BALL EXPRESS MULTIBALL: '),
-        el('span', '', `Clear the 5-target S-T-E-A-M bank to light Roundhouse Lock and relight Kickback. Lock 3 carriages to launch 3-Ball Multiball: lit ramps pay ${formatScore(SCORE_VALUES.jackpotBase)} × Steam (2× Cross-Ramp Double Jackpot) and Roundhouse pays ${formatScore(SCORE_VALUES.superJackpotBase)} × Steam Super Jackpot.`),
+        el('strong', '', `${TABLE_SCOPE_COUNTS.multiballs} MULTIBALLS & ${TABLE_SCOPE_COUNTS.wizards} WIZARD MODES: `),
+        el('span', '', `Lock 3 Roundhouse carriages, stoke Coal Bunker (2-Ball), churn 5 Steam Domes at 6× Steam (3-Ball Frenzy), or sweep S-T-E-A-M + R-A-I-L + A-L-P-I-N-E (4-Ball Switchyard). Conquer routes & legs to unlock Glacier Midnight Express, Avalanche Rescue Run, and Grand Trans-Alpine Finale.`),
       ]),
       el('div', 'alm-item', [
-        el('strong', '', 'SUMMIT EXPRESS WIZARD MODE: '),
-        el('span', '', `Complete all ${ALPINE_ROUTES.length} Alpine Routes OR start 3 Multiballs, then shoot Roundhouse. All shots blaze gold (${formatScore(SCORE_VALUES.wizardShotBase)} × Steam, 3× Steam floor) building toward the ${formatScore(SCORE_VALUES.wizardGrandPayout)} × Steam Grand Summit Payout.`),
-      ]),
-      el('div', 'alm-item', [
-        el('strong', '', 'SWITCHBACK ZIGZAG ORDER: '),
-        el('span', '', `${stdPat}. Chain shots within 4.5 s for escalating Switchback Combos (+${formatScore(SCORE_VALUES.comboBase)} base).`),
+        el('strong', '', `${TABLE_SCOPE_COUNTS.combos} NAMED COMBOS · ${TABLE_SCOPE_COUNTS.routes} ROUTE LEGS · ${TABLE_SCOPE_COUNTS.bonusMaxX}× BONUS: `),
+        el('span', '', `${stdPat}. Chain any of ${TABLE_SCOPE_COUNTS.namedShots} named shots across ${TABLE_SCOPE_COUNTS.ramps} elevated ramps, ${TABLE_SCOPE_COUNTS.saucers} saucers, ${TABLE_SCOPE_COUNTS.bumpers} domes & ${TABLE_SCOPE_COUNTS.spinners} spinners at ${TABLE_SCOPE_COUNTS.physicsHz} Hz.`),
       ]),
     );
   }
@@ -111,7 +108,7 @@ export function createRulesAlmanacOverlay(host, { onClose } = {}) {
       ]),
       el('div', 'alm-item', [
         el('strong', '', 'SERVICE & INSPECTION KEYS: '),
-        el('span', '', '[P] Pause · [M] Mute · [D] 12 Shot Drills · [C] 16 Challenges · [O] Operator Presets · [T] Shot Telemetry · [H] Rules Almanac.'),
+        el('span', '', `[P] Pause · [M] Mute · [D] ${TABLE_SCOPE_COUNTS.drills} Shot Drills · [C] ${TABLE_SCOPE_COUNTS.trophies} Trophies & Challenges · [O] Operator Presets · [T] Shot Telemetry · [H] Rules Almanac.`),
       ]),
       el('div', 'alm-item', [
         el('strong', '', 'CAMERA VIEWS: '),

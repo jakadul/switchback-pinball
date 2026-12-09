@@ -1,8 +1,8 @@
-// Top rollover lane-change logic & S-U-M-M-I-T end-of-ball bonus multiplier ladder (1x..6x).
+// Top rollover lane-change logic & S-U-M-M-I-T end-of-ball bonus multiplier ladder (1x..10x).
 // Rolling through the 3 upper lanes (`lane-west`, `lane-summit`, `lane-east`) lights their lamps;
 // pressing the left or right flipper shifts the lit lamps left or right so skilled players line up
-// an unlit lane beneath a falling ball. Completing all top lanes lights the next S-U-M-M-I-T
-// letter and increments the end-of-ball bonus multiplier up to 6x.
+// an unlit lane beneath a falling ball. Completing top lanes, A-L-P-I-N-E banks, or Station Awards
+// climbs the end-of-ball bonus multiplier all the way up to 10x.
 import { TOP_LANES } from '../table/switchback-table-layout.js';
 import { MULTIPLIER_LIMITS, SCORE_VALUES, scaleBySteam } from './scoring-values.js';
 
@@ -92,7 +92,7 @@ export function createTopRolloverLanes(laneDefs = TOP_LANES) {
 
     const prevMult = state.bonusMultiplier;
     state.bonusMultiplier = Math.min(MULTIPLIER_LIMITS.bonusMax, state.bonusMultiplier + 1);
-    state.summitLettersLit = state.bonusMultiplier;
+    state.summitLettersLit = Math.min(SUMMIT_LETTERS.length, state.bonusMultiplier);
     const completePoints = scaleBySteam(SCORE_VALUES.topLaneComplete, steamMultiplier);
 
     return {
@@ -102,8 +102,20 @@ export function createTopRolloverLanes(laneDefs = TOP_LANES) {
       completedSet: true,
       multiplierIncreased: state.bonusMultiplier > prevMult,
       bonusMultiplier: state.bonusMultiplier,
-      summitLetter: SUMMIT_LETTERS[state.summitLettersLit - 1],
+      summitLetter: SUMMIT_LETTERS[Math.min(SUMMIT_LETTERS.length - 1, state.summitLettersLit - 1)],
       points: baseRollover + completePoints,
+    };
+  }
+
+  /** Advance bonus multiplier directly (e.g. from A-L-P-I-N-E standups or Station Awards, up to 10x). */
+  function incrementBonusMultiplier(steps = 1) {
+    const prev = state.bonusMultiplier;
+    state.bonusMultiplier = Math.min(MULTIPLIER_LIMITS.bonusMax, state.bonusMultiplier + Math.max(1, Math.floor(steps)));
+    state.summitLettersLit = Math.min(SUMMIT_LETTERS.length, state.bonusMultiplier);
+    return {
+      increased: state.bonusMultiplier > prev,
+      bonusMultiplier: state.bonusMultiplier,
+      maxMultiplier: MULTIPLIER_LIMITS.bonusMax,
     };
   }
 
@@ -156,6 +168,7 @@ export function createTopRolloverLanes(laneDefs = TOP_LANES) {
   return {
     rotate,
     onLaneRollover,
+    incrementBonusMultiplier,
     update,
     resetForNewBall,
     resetAll,

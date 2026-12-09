@@ -1,5 +1,5 @@
-// The physics clock and contact solver. The table steps at a fixed 240 Hz (four steps per 60 Hz
-// frame) so play is identical on every machine, and each step is split again into micro-steps
+// The physics clock and contact solver. The table steps at a fixed 480 Hz (eight substeps per
+// 60 Hz frame) so play is identical on every machine, and each step is split again into micro-steps
 // short enough that neither the ball nor a swinging flipper moves more than half a ball radius
 // unchecked: no tunnelling through posts or flippers at any speed. Contacts resolve as impulses
 // with restitution and Coulomb friction; families (walls, flippers, bumpers, ramps...) plug in.
@@ -160,6 +160,9 @@ export function createSolver(families) {
   }
 
   return {
+    hz: PHYSICS.hz,
+    dt: PHYSICS.dt,
+    substepsPerFrame60: PHYSICS.substepsPerFrame60,
     stepFixed,
     /** Run as many fixed steps as `seconds` of real time allows; returns how many ran. */
     advance(balls, seconds, events) {
