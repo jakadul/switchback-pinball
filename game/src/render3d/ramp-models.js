@@ -17,7 +17,7 @@ const timber = new THREE.MeshStandardMaterial({ color: 0x9a5a2c, roughness: 0.7 
 const stone = new THREE.MeshStandardMaterial({ color: 0xd9c3a8, roughness: 0.85 });
 const rubber = new THREE.MeshStandardMaterial({ color: 0xd8262e, roughness: 0.45 });
 const ivory = new THREE.MeshStandardMaterial({ color: 0xfff4e0, roughness: 0.4 });
-const DOME_VISUAL_SCALE = 1.35; // drawn larger than the physics dome so all three read at thumbnail size
+const DOME_VISUAL_SCALE = 1.75; // drawn larger than the physics dome so all three read at thumbnail size
 
 /** The cap shows what a pop really pays at base steam (scoring-values.js), e.g. "1.2K". */
 function domeCapLabel() {

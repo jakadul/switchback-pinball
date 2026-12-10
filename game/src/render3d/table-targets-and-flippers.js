@@ -36,6 +36,8 @@ function buildFlipper(def) {
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(def.baseRadius * SCALE * 0.6, def.baseRadius * SCALE * 0.6, 0.26, 16), brass);
   cap.position.y = 0.12;
   pivot.add(bat, band, cap);
+  // Drawn a little longer and much thicker than the physics bat so the flippers read at thumbnail size.
+  pivot.scale.set(1.15, 1.3, 1.3);
   pivot.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xe8a040, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   fan.position.copy(pivot.position).setY(0.32);

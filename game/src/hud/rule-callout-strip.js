@@ -78,7 +78,8 @@ export function createPlayfieldPopups(host) {
         }
         toWorld(p.x, p.y, p.z ?? 0, at).project(camera);
         p.node.style.left = `${((at.x + 1) / 2) * w}px`;
-        p.node.style.top = `${((1 - at.y) / 2) * h}px`;
+        // A table popup never rises into the headline band at the top of the frame.
+        p.node.style.top = `${Math.max(((1 - at.y) / 2) * h, 0.15 * h)}px`;
         p.node.hidden = at.z > 1;
       }
     },

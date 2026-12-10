@@ -7,7 +7,7 @@ import { BALL } from '../core/math-and-constants.js';
 import { SCALE, toWorld } from './cabinet-and-gorge-scene.js';
 
 const MAX_BALLS = 4;
-const VISUAL_SCALE = 1.12; // drawn a touch larger than the physics ball so it reads at thumbnail size
+const VISUAL_SCALE = 1.45; // drawn a touch larger than the physics ball so it reads at thumbnail size
 const TRAIL = 18;
 
 /** A small equirectangular dusk sky for reflections: gradient, sun glare and a dark ground. */

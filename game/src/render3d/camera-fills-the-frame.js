@@ -1,6 +1,6 @@
-// The camera. The play view looks down the table from the player's end at about 55 degrees so
-// the whole cabinet fills the middle of a 16:10 frame at full height, with the mountains and dusk
-// sky filling the margins behind the side panels. Named presets frame the screenshot moments:
+// The camera. The play view looks almost straight down the table (about 72 degrees) so the
+// playfield reads like a map: flippers, domes and the Canyon Drain large between the side panels,
+// the backbox tucked under the headline. Named presets frame the screenshot moments:
 // the turntable close-up, the drain bridge save, the multiball view and the end-of-run view.
 // The camera eases between presets so a mode change never jump-cuts during play.
 import * as THREE from 'three';
@@ -11,10 +11,10 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Camera presets: eye position, look-at point and vertical field of view. */
 export const CAMERA_PRESETS = Object.freeze({
-  // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
-  // A high arcade broadcast angle: the cabinet stays a broad rectangle, flippers and drain in front.
-  cover: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.1), fov: 45.5 },
-  play: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.1), fov: 45.5 },
+  // Near top-down over the lower two thirds: the Steam Domes just under the headline, flippers and
+  // Canyon Drain above the rule strip, the playfield as wide as the gap between the side panels.
+  cover: { eye: v(0, 14.2, 5.94), look: v(0, -1.0, 1.0), fov: 38.5 },
+  play: { eye: v(0, 14.2, 5.94), look: v(0, -1.0, 1.0), fov: 38.5 },
   // The whole lit table behind the bonus ticket.
   bonus: { eye: v(0, 11.5, 8.6), look: v(0, -0.6, -0.4), fov: 46 },
   // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.
