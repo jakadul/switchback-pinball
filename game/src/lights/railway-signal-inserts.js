@@ -157,8 +157,6 @@ function signalMast(shot, root) {
   };
 }
 
-const BEAD_OFF = new THREE.Color(0x2a2030);
-
 /**
  * One LED bead per entry in the playfield insert registry: a small lamp disc plus an additive
  * halo, each drawn as a single InstancedMesh (two draw calls for every lamp). Each frame the
@@ -168,23 +166,26 @@ function ledBeads(root) {
   const count = PLAYFIELD_INSERTS.length;
   const beadGeo = new THREE.CircleGeometry(0.05, 12);
   beadGeo.rotateX(-Math.PI / 2);
-  const haloGeo = new THREE.CircleGeometry(0.16, 16);
+  const haloGeo = new THREE.CircleGeometry(0.22, 16);
   haloGeo.rotateX(-Math.PI / 2);
   const beads = new THREE.InstancedMesh(beadGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), count);
   const halos = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), count);
   const m = new THREE.Matrix4();
   const colors = PLAYFIELD_INSERTS.map((ins) => new THREE.Color(ins.color));
+  // Idle backlight: an unlit insert still glows faintly in its own hue (glass over a dim LED),
+  // so the whole board reads as a lit colour field, not a dark one. Lit inserts blaze at full.
+  const colorsDim = colors.map((c) => c.clone().multiplyScalar(0.24));
+  const haloDim = colors.map((c) => c.clone().multiplyScalar(0.14));
   PLAYFIELD_INSERTS.forEach((ins, i) => {
     const p = toWorld(ins.x, ins.y, 0.16);
     m.makeTranslation(p.x, p.y, p.z);
     beads.setMatrixAt(i, m);
     m.makeTranslation(p.x, p.y + 0.01, p.z);
     halos.setMatrixAt(i, m);
-    beads.setColorAt(i, BEAD_OFF);
-    halos.setColorAt(i, BEAD_OFF);
+    beads.setColorAt(i, colorsDim[i]);
+    halos.setColorAt(i, haloDim[i]);
   });
   root.add(beads, halos);
-  const black = new THREE.Color(0x000000);
   return {
     update(snap) {
       if (!snap) return;
@@ -195,8 +196,8 @@ function ledBeads(root) {
         } catch {
           lit = false; // an insert whose state is not in this snapshot stays dark
         }
-        beads.setColorAt(i, lit ? colors[i] : BEAD_OFF);
-        halos.setColorAt(i, lit ? colors[i] : black);
+        beads.setColorAt(i, lit ? colors[i] : colorsDim[i]);
+        halos.setColorAt(i, lit ? colors[i] : haloDim[i]);
       });
       beads.instanceColor.needsUpdate = true;
       halos.instanceColor.needsUpdate = true;

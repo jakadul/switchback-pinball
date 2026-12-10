@@ -18,8 +18,8 @@ export function glowTexture() {
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.65)');
-  grad.addColorStop(0.6, 'rgba(255,255,255,0.18)');
+  grad.addColorStop(0.22, 'rgba(255,255,255,0.82)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,0.32)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 128, 128);
