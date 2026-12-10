@@ -31,11 +31,11 @@ export function paintedTexture(w, h, paint) {
 function skyDome() {
   const tex = paintedTexture(64, 512, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, '#0f4c92'); // deep saturated alpine zenith for dramatic contrast
-    grad.addColorStop(0.34, '#2f86c8');
-    grad.addColorStop(0.62, '#8fd2ea');
-    grad.addColorStop(0.82, '#ffd79a'); // vivid golden-hour band
-    grad.addColorStop(1.0, '#ffb15e'); // warm amber haze at the ridgeline
+    grad.addColorStop(0.0, '#2a1f4a'); // alpine dusk zenith
+    grad.addColorStop(0.32, '#5a2f6e');
+    grad.addColorStop(0.55, '#e8627a'); // sunset rose band
+    grad.addColorStop(0.72, '#ffb36b');
+    grad.addColorStop(1.0, '#ffd9a0'); // warm afterglow at the ridgeline
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   });
@@ -99,9 +99,9 @@ function gorgeValley(rand) {
   const group = new THREE.Group();
   const floorTex = paintedTexture(256, 256, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h / 2, w * 0.75);
-    grad.addColorStop(0, '#8aa85e'); // sunlit alpine meadow floor
-    grad.addColorStop(0.55, '#5f7e44');
-    grad.addColorStop(1, '#45613a');
+    grad.addColorStop(0, '#281c48'); // dark twilight slate-indigo canyon floor
+    grad.addColorStop(0.55, '#20173c');
+    grad.addColorStop(1, '#191330');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 400; i += 1) {
@@ -114,8 +114,8 @@ function gorgeValley(rand) {
   floor.position.y = -1.6;
   floor.receiveShadow = true;
   group.add(floor);
-  const pineMat = new THREE.MeshLambertMaterial({ color: 0x3f8a52, emissive: 0x0a1a10 });
-  const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x223044 });
+  const pineMat = new THREE.MeshLambertMaterial({ color: 0x2f6a4a, emissive: 0x10261c });
+  const snowMat = new THREE.MeshLambertMaterial({ color: 0xffe8ee, emissive: 0x3a2a40 });
   for (let i = 0; i < 90; i += 1) {
     const side = i % 2 === 0 ? -1 : 1;
     const tier = 1 + Math.floor(rand() * 2); // distant tiers only: nothing tall beside the rails
@@ -350,18 +350,18 @@ export function createStage(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x7cc0e4); // richer saturated daylight sky
-  scene.fog = new THREE.Fog(0xcfe4ef, 55, 125);
+  scene.background = new THREE.Color(0x4a3468); // dusk plum: nothing in the frame is ever black
+  scene.fog = new THREE.Fog(0xb86a8a, 40, 95);
   scene.add(skyDome());
   const rand = mulberry32(2026);
-  scene.add(ridge(rand, { width: 150, base: -6, height: 26, peaks: 7, z: -60, color: 0xa6bcd6, snow: 0xffffff, snowLine: 0.6 }));
-  scene.add(ridge(rand, { width: 120, base: -6, height: 18, peaks: 6, z: -40, color: 0x8197b8, snow: 0xffffff, snowLine: 0.55 }));
-  scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x3c6f5a, snow: 0xf6fbff, snowLine: 0.7 }));
-  scene.add(pines(rand, 70, 18, -8, 0x1f5c3a));
+  scene.add(ridge(rand, { width: 150, base: -6, height: 26, peaks: 7, z: -60, color: 0x8a6aa8, snow: 0xffe6ee, snowLine: 0.6 }));
+  scene.add(ridge(rand, { width: 120, base: -6, height: 18, peaks: 6, z: -40, color: 0x5f4a86, snow: 0xfff2f0, snowLine: 0.55 }));
+  scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x2f5a58, snow: 0xf4ece6, snowLine: 0.7 }));
+  scene.add(pines(rand, 70, 18, -8, 0x1f4d3a));
   scene.add(gorgeValley(rand));
   scene.add(valleyLandmarks(rand));
   const root = new THREE.Group();
