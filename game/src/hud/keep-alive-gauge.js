@@ -1,4 +1,4 @@
-// The KEEP IT ALIVE panel (bottom right): the player's defences against the Canyon Drain. The
+// The KEEP IT ALIVE panel (left column, under the score): the player's defences against the Canyon Drain. The
 // brass Bridge Save (press B to burn steam: ready, active with its countdown, or short of steam),
 // the left Kickback (armed, or how many orbits until it relights), the ball-save timer, a live
 // plumb-bob tilt pendulum drawn from the tilt bob with its warning count, and the ball-control
@@ -7,13 +7,14 @@ import { el, injectStyles, setText } from './giant-score-and-best.js';
 
 const BOB_SIZE = 64;
 
-// Bottom of the left column, 8px above the 60px timetable bar; compact rows, every line visible.
+// Left column, straight under the score panel, so the lower frame stays free for the wide near
+// end of the table, the flippers and the drain; compact rows, every line visible.
 const ALIVE_CSS = `
-  .hud-alive { left: 6px; right: auto; bottom: 68px; width: 218px; max-width: none; min-width: 0; box-sizing: border-box; padding: 7px 10px; }
+  .hud-alive { left: 6px; right: auto; top: 281px; bottom: auto; width: 218px; max-width: none; min-width: 0; box-sizing: border-box; padding: 6px 10px; }
   .hud-alive .hud-kicker { font-size: 11px; letter-spacing: 0.1em; }
-  .hud-alive .alive-row { margin-top: 2px; font-size: 11.5px; }
-  .hud-alive .tilt-box { margin-top: 3px; }
-  .hud-alive .tilt-bob { width: 36px; height: 36px; }
+  .hud-alive .alive-row { margin-top: 1px; font-size: 11.5px; }
+  .hud-alive .tilt-box { margin-top: 2px; }
+  .hud-alive .tilt-bob { width: 28px; height: 28px; }
   .hud-alive .tilt-label { font-size: 11px; }
   .hud-alive .control-line { margin-top: 3px; font-size: 11px; line-height: 1.25; }
 `;

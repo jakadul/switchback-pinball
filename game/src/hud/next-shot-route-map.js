@@ -1,10 +1,11 @@
-// The dispatch board (right column): what to shoot next and what it pays, from live state only.
+// The dispatch board (top of the right column): what to shoot next and what it pays, from live
+// state only. It stays in the upper half of the frame so the wide near end of the table, the
+// flippers and the Canyon Drain are never covered.
 //   FOLLOW THE HEADLAMP: 1. the lit shot and its payout, 2. the S-T-E-A-M bank or the lit lock,
 //   3. the Roundhouse locks toward multiball;
 //   ALPINE ROUTES: the six route lines as pips, legs ridden and the wizard modes they lead to;
 //   HOW SWITCHBACK PAYS: a fare table computed from scoring-values.js at the live steam multiplier
-//   (the same bases the physics-event router pays), then the S-T-E-A-M, R-A-I-L, A-L-P-I-N-E and
-//   S-U-M-M-I-T letter pips.
+//   (the same bases the physics-event router pays). The lettered banks show on the table itself.
 import { POP_BUMPERS } from '../table/switchback-table-layout.js';
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
@@ -28,26 +29,7 @@ const SHOT_CSS = `
   .hud-shot .route-now { font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
   .hud-shot .fare { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: 10.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
   .hud-shot .fare .v { color: var(--gold); text-align: right; }
-  .hud-shot .pip-line { margin-top: 2px; }
-  .hud-shot .pip-title { width: 46px; font-size: 10px; }
-  .hud-shot .pip { width: 15px; height: 15px; font-size: 9.5px; }
-  .hud-shot .pip-row { gap: 3px; }
 `;
-
-function pipRow(title) {
-  const pips = el('div', 'pip-row');
-  return { row: el('div', 'pip-line', [el('span', 'pip-title', title), pips]), pips, built: '' };
-}
-
-/** Draw lettered pips once per letter set, then toggle their lit state. */
-function syncPips(group, items) {
-  const key = items.map((i) => i.letter).join('');
-  if (group.built !== key) {
-    group.built = key;
-    group.pips.replaceChildren(...items.map((i) => el('span', 'pip', i.letter)));
-  }
-  [...group.pips.children].forEach((p, i) => p.classList.toggle('on', Boolean(items[i]?.on)));
-}
 
 /** A cue line: bold lead-in plus detail, set only when it changes. */
 function setCue(node, lead, detail) {
@@ -88,10 +70,6 @@ export function createShotPanel(host) {
   const fareTitle = el('div', 'section-title', '');
   const fareValues = FARES.map(() => el('span', 'v', ''));
   const fare = el('div', 'fare', FARES.flatMap(([label], i) => [el('span', '', label), fareValues[i]]));
-  const steam = pipRow('STEAM');
-  const rail = pipRow('RAIL');
-  const alpine = pipRow('ALPINE');
-  const summit = pipRow('SUMMIT');
   const panel = el('section', 'hud-panel hud-shot', [
     el('div', 'hud-kicker', 'FOLLOW THE HEADLAMP'),
     el('div', 'dispatch', [
@@ -101,12 +79,8 @@ export function createShotPanel(host) {
     ]),
     el('div', 'section', [routesTitle, routePips, routeNow]),
     el('div', 'section', [fareTitle, fare]),
-    steam.row,
-    rail.row,
-    alpine.row,
-    summit.row,
   ]);
-  panel.setAttribute('aria-label', 'Next shots, routes, fares and target banks');
+  panel.setAttribute('aria-label', 'Next shots, routes and fares');
   host.append(panel);
   let pipCount = -1;
   let fareMult = -1;
@@ -150,11 +124,6 @@ export function createShotPanel(host) {
       setCue(cue3, `LOCKS ${rh.lockedCars}/${rh.carsNeeded}`, snap.multiball?.active ? (snap.multiball.activeModeName ?? 'MULTIBALL!') : `→ ${rh.carsNeeded}-BALL EXPRESS`);
       updateRoutes(snap);
       updateFares(mult);
-      const bankItems = (bank) => (bank?.targets ?? []).map((t) => ({ letter: t.letter, on: t.down }));
-      syncPips(steam, bankItems(snap.dropBanks?.steam));
-      syncPips(rail, bankItems(snap.dropBanks?.rail));
-      syncPips(alpine, (snap.standups?.targets ?? []).map((t) => ({ letter: t.letter, on: t.lit })));
-      syncPips(summit, (snap.topLanes?.summitLetters ?? []).map((l) => ({ letter: l.letter, on: l.lit })));
     },
   };
 }

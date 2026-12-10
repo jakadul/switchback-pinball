@@ -30,16 +30,45 @@ export function labelTexture(text, { fg = '#ffffff', bg = null, size = 128, font
   });
 }
 
+/**
+ * The canyon walls of the lower playfield: layered rock strata, each band a dark shadow line
+ * under a sunlit ochre lip, wavering across the table, so the near end reads as the deep gorge
+ * the Canyon Drain falls into and the flippers, slingshots and ball stand out against it.
+ */
+function paintCanyonStrata(g, rand) {
+  for (let k = 0; k < 15; k += 1) {
+    const y0 = PX_H * (0.73 + k * 0.018);
+    const phase = rand() * 6;
+    const amp = 6 + rand() * 10;
+    const line = (width, color, dy) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      for (let x = 0; x <= PX_W; x += 24) {
+        const y = y0 + dy + Math.sin(x * 0.012 + phase) * amp + Math.sin(x * 0.041 + phase * 2) * 3;
+        if (x === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    };
+    line(9, `rgba(28,8,4,${0.32 + k * 0.012})`, 5);
+    line(3, `rgba(255,${190 - k * 4},${110 - k * 3},${0.34 - k * 0.012})`, 0);
+  }
+}
+
 function paintTerrain(g, rand) {
   const grad = g.createLinearGradient(0, 0, 0, PX_H);
   grad.addColorStop(0, '#f4fbff'); // crisp sunlit snowfields at the summit
   grad.addColorStop(0.13, '#bcd98a');
   grad.addColorStop(0.4, '#4f9e3a'); // deep emerald alpine meadow
   grad.addColorStop(0.62, '#2f7e38');
-  grad.addColorStop(0.82, '#d2812f'); // warm sunlit canyon rock
-  grad.addColorStop(1, '#8f3f20');
+  grad.addColorStop(0.72, '#c97a32'); // warm sunlit canyon rim
+  grad.addColorStop(0.82, '#9c4422'); // the gorge walls darken toward the drain
+  grad.addColorStop(0.91, '#64240f');
+  grad.addColorStop(1, '#341008');
   g.fillStyle = grad;
   g.fillRect(0, 0, PX_W, PX_H);
+  paintCanyonStrata(g, rand);
   // Scree/soil mottling so the bands read as painted terrain, not a flat wash.
   for (let i = 0; i < 2600; i += 1) {
     const y = rand() * PX_H;

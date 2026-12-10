@@ -67,6 +67,17 @@ export function popupsFor(shot, rules, scores) {
     out.push({ tone: 'hero', text: 'BALL SAVED!', sub: saved?.points ? `BRASS BRIDGE · +${fmt(saved.points)}` : 'BRASS BRIDGE', screen: { x: 0.5, y: 0.2 } });
   } else if (shot === 'multiball' && scores.jackpot) {
     out.push({ tone: 'jackpot', text: `${s.activeBallCount}-BALL MULTIBALL`, sub: `JACKPOT +${fmt(scores.jackpot)}`, screen: { x: 0.5, y: 0.165 } });
+  } else if (shot === 'wizard' && s.wizards?.active) {
+    // The live wizard mode: its name, its place among the four, its lamps and what it has paid.
+    const w = s.wizards;
+    const m = w.activeMode;
+    const n = (w.modes ?? []).findIndex((x) => x.id === m.id) + 1;
+    out.push({
+      tone: 'jackpot',
+      text: m.name,
+      sub: `WIZARD MODE ${n} OF ${w.totalCatalog} · ${s.activeBallCount} BALLS · LAMPS ${m.lampsCleared}/${m.lampsNeeded} · +${fmt(m.roundScore)}`,
+      screen: { x: 0.5, y: 0.165 },
+    });
   }
   return out;
 }
