@@ -32,20 +32,30 @@ export function labelTexture(text, { fg = '#ffffff', bg = null, size = 128, font
 
 function paintTerrain(g, rand) {
   const grad = g.createLinearGradient(0, 0, 0, PX_H);
-  grad.addColorStop(0, '#e6d6e6'); // snowfields at the top, tinted by the dusk
-  grad.addColorStop(0.16, '#a9c27a');
-  grad.addColorStop(0.42, '#5e9e46'); // emerald alpine meadow
-  grad.addColorStop(0.66, '#3f8a44');
-  grad.addColorStop(0.86, '#c97a3a'); // warm sunlit canyon rock
-  grad.addColorStop(1, '#9a4a28');
+  grad.addColorStop(0, '#f4fbff'); // crisp sunlit snowfields at the summit
+  grad.addColorStop(0.13, '#bcd98a');
+  grad.addColorStop(0.4, '#4f9e3a'); // deep emerald alpine meadow
+  grad.addColorStop(0.62, '#2f7e38');
+  grad.addColorStop(0.82, '#d2812f'); // warm sunlit canyon rock
+  grad.addColorStop(1, '#8f3f20');
   g.fillStyle = grad;
   g.fillRect(0, 0, PX_W, PX_H);
-  // Contour lines: rings of a few hills, wobbling, in alternating warm tones.
-  const hills = [[0.18, 0.3], [0.82, 0.32], [0.5, 0.12], [0.16, 0.62], [0.84, 0.6]];
-  g.lineWidth = 3;
+  // Scree/soil mottling so the bands read as painted terrain, not a flat wash.
+  for (let i = 0; i < 2600; i += 1) {
+    const y = rand() * PX_H;
+    const dark = rand() < 0.5;
+    g.fillStyle = dark ? `rgba(30,45,20,${0.05 + rand() * 0.1})` : `rgba(255,250,225,${0.05 + rand() * 0.12})`;
+    g.beginPath();
+    g.ellipse(rand() * PX_W, y, 3 + rand() * 9, 2 + rand() * 5, rand() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Contour lines: rings of a few hills, wobbling, high-contrast so the relief reads as 3D.
+  const hills = [[0.18, 0.3], [0.82, 0.32], [0.5, 0.12], [0.16, 0.62], [0.84, 0.6], [0.5, 0.74]];
   for (const [hx, hy] of hills) {
-    for (let r = 30; r < 420; r += 34) {
-      g.strokeStyle = r % 68 === 30 ? 'rgba(120,70,40,0.35)' : 'rgba(255,250,230,0.35)';
+    for (let r = 30; r < 440; r += 30) {
+      const major = r % 60 === 30;
+      g.lineWidth = major ? 5 : 2.5;
+      g.strokeStyle = major ? 'rgba(60,35,18,0.55)' : 'rgba(255,252,235,0.5)';
       g.beginPath();
       for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.12) {
         const wob = r + Math.sin(a * 3 + hx * 9) * r * 0.08 + rand() * 3;
@@ -55,6 +65,20 @@ function paintTerrain(g, rand) {
         else g.lineTo(x, y);
       }
       g.stroke();
+    }
+  }
+  // An ornate brass filigree border framing the whole playfield (reads as a hand-built table deck).
+  g.strokeStyle = '#e0b14e';
+  g.lineWidth = 26;
+  g.strokeRect(22, 22, PX_W - 44, PX_H - 44);
+  g.strokeStyle = '#8a5a1e';
+  g.lineWidth = 6;
+  g.strokeRect(44, 44, PX_W - 88, PX_H - 88);
+  g.fillStyle = '#ffe49a';
+  for (let i = 0; i < 60; i += 1) {
+    const t = i / 60;
+    for (const [bx, by] of [[22, 22 + t * (PX_H - 44)], [PX_W - 22, 22 + t * (PX_H - 44)], [22 + t * (PX_W - 44), 22], [22 + t * (PX_W - 44), PX_H - 22]]) {
+      if (i % 3 === 0) { g.beginPath(); g.arc(bx, by, 6, 0, Math.PI * 2); g.fill(); }
     }
   }
 }
