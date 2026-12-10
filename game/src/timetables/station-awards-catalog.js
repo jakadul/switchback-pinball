@@ -1,15 +1,16 @@
-// Catalog & live reward executor for all 36 Alpine Station Awards earned by completing the
-// 36 playable Timetable Route Legs (6 mountain railway lines × 6 stations). Every award grants
+// Catalog & live reward executor for all 72 Alpine Station Awards earned by completing the
+// 72 playable Timetable Route Legs (12 mountain railway lines × 6 stations). Every award grants
 // a tangible gameplay perk: instant score payout, Steam surge, +1x Bonus Multiplier up to 10x,
-// Kickback relight, Spinner 2x boost, Roundhouse Lock qualification, or Ball Save boost.
+// Kickback relight, Spinner 2x boost, Roundhouse Lock qualification, Ball Save, or Bridge Charge.
 import { scaleBySteam } from '../rules/scoring-values.js';
+import { HIGH_PASS_STATION_AWARDS } from './high-pass-station-awards.js';
 
 function stationAward(id, index, name, perk, value, summary) {
   return Object.freeze({ id, index, name, perk, value, summary });
 }
 
-/** All 36 distinct Alpine Station Awards mapped 1-to-1 to the 36 playable route legs. */
-export const STATION_AWARDS = Object.freeze([
+/** Core 36 Alpine Station Awards (Lines 1–6). */
+const CORE_STATION_AWARDS = Object.freeze([
   stationAward('award-01-pinehaven-oil', 0, 'PINEHAVEN CYLINDER OIL', 'points', 22_000, '+22,000 × Steam cylinder bonus'),
   stationAward('award-02-larch-coupling', 1, 'LARCH BRASS COUPLER', 'steam', 0.65, '+0.65 Boiler Steam surge'),
   stationAward('award-03-trestle-toll', 2, 'TRESTLE TIMBER TOLL', 'bonus-mult', 1, '+1× End-of-Ball Bonus Multiplier'),
@@ -46,6 +47,12 @@ export const STATION_AWARDS = Object.freeze([
   stationAward('award-34-observatory-helix', 33, 'OBSERVATORY STEAM CORE', 'steam', 1.2, '+1.20 Boiler Steam core boost'),
   stationAward('award-35-royal-coal-exchange', 34, 'ROYAL COAL SAFE PASSAGE', 'ball-save', 8, '+8s Alpine Crest Ball Save'),
   stationAward('award-36-alpine-crest-laurel', 35, 'ALPINE CREST LAUREL', 'points', 120_000, '+120,000 × Steam Trans-Alpine crown'),
+]);
+
+/** All 72 distinct Alpine Station Awards mapped 1-to-1 to the 72 playable route legs. */
+export const STATION_AWARDS = Object.freeze([
+  ...CORE_STATION_AWARDS,
+  ...HIGH_PASS_STATION_AWARDS,
 ]);
 
 const AWARD_BY_ID = new Map(STATION_AWARDS.map((a) => [a.id, a]));
@@ -99,6 +106,10 @@ export function applyStationAward(awardId, ctx = {}) {
     case 'ball-save':
       result.ballSaveSec = award.value;
       result.points = scaleBySteam(22_000, mult);
+      break;
+    case 'bridge-charge':
+      result.steamGain = award.value;
+      result.points = scaleBySteam(24_000, mult);
       break;
     default:
       result.points = scaleBySteam(15_000, mult);

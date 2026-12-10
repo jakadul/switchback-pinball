@@ -1,7 +1,7 @@
-// Expanded Systems Router & Fixed-Step Ticker for SWITCHBACK's Sprint 3 hardware & depth layers:
-// routes Coal Bunker Saucer, A-L-P-I-N-E Standup Targets, 48 Named Combos, 36 Timetable Legs &
-// Station Awards, 6 Multiball Modes, and 3 Wizard Modes, and steps all fixed-rate 480Hz subsystems
-// cleanly so neither `match-state-machine.js` nor `physics-event-router.js` exceeds 20 KB.
+// Expanded Systems Router & Fixed-Step Ticker for SWITCHBACK's real hardware & depth layers:
+// routes Coal Bunker Saucer, A-L-P-I-N-E Standup Targets, 96 Named Combos (including 4-shot
+// Grand Switchback chains), 72 Timetable Legs & 72 Station Awards (12 lines), 12 Multiball Modes,
+// and 4 Wizard Modes, stepping all 480Hz subsystems cleanly without bloating `match-state-machine.js`.
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
 
 export function createExpandedSystemsRouter(ctx) {
@@ -32,6 +32,10 @@ export function createExpandedSystemsRouter(ctx) {
     if (res.lineCompleted) {
       addCallout(out, 'timetable-line', `LINE COMPLETE: ${res.leg.stationName}`, `${res.completedCount}/${res.totalLegs} LEGS`, res.points);
     }
+    if (match.phase === 'playing') {
+      const nmRes = multiballManager.onTimetableLegComplete(physics.activeBalls().length);
+      if (nmRes.started) triggerExtraMultiballStart(out, nmRes);
+    }
     checkAllWizardQualifications(out);
   }
 
@@ -46,7 +50,7 @@ export function createExpandedSystemsRouter(ctx) {
     if (res.steamBonus > 0) steam.addSteam(res.steamBonus);
     addCallout(out, res.callout.code, res.callout.title, res.callout.subtitle, res.points);
     emit(out, { type: 'named-combo', combo: res.combo, points: res.points, isNewDiscovery: res.isNewDiscovery });
-    if (match.phase === 'drill-mode') checkDrillProgress(out, 'named-combo', { id: res.combo.id });
+    if (match.phase === 'drill-mode') checkDrillProgress(out, 'named-combo', { id: res.combo.id, length: res.combo.length });
   }
 
   function routeModeShot(out, shotId, { isRamp = false, mult = 1 } = {}) {
@@ -88,6 +92,7 @@ export function createExpandedSystemsRouter(ctx) {
     const pts = scaleBySteam(SCORE_VALUES.standupTargetHit, mult);
     addScore(out, pts, `standup:${ev.bank}`);
     steam.addSteam(0.1);
+    multiballManager.onStandupHit();
     processNamedCombo(out, ev.bank, steam.multiplier());
     applyTimetableProgress(out, { kind: 'standup', target: ev.bank }, steam.multiplier());
     if (match.phase === 'drill-mode') checkDrillProgress(out, 'standup-target', { bank: ev.bank });
@@ -176,7 +181,8 @@ export function createExpandedSystemsRouter(ctx) {
     if (spinRes.clicks > 0) {
       addScore(out, spinRes.points, 'spinner');
       if (spinRes.steamGain > 0) steam.addSteam(spinRes.steamGain);
-      multiballManager.onSpinnerClicks(spinRes.clicks);
+      const spMb = multiballManager.onSpinnerClicks(spinRes.clicks, physics.activeBalls().length);
+      if (match.phase === 'playing' && spMb.started) triggerExtraMultiballStart(out, spMb);
       applyTimetableProgress(out, { kind: 'spinner', target: spinRes.spinnerId }, steam.multiplier());
       emit(out, { type: 'spinner-click', clicks: spinRes.clicks, spinnerId: spinRes.spinnerId, points: spinRes.points, boosted: spinRes.boosted });
       if (match.phase === 'drill-mode') checkDrillProgress(out, 'spinner-click', { clicks: spinRes.clicks, spinnerId: spinRes.spinnerId });

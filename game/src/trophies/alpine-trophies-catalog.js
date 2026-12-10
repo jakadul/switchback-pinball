@@ -1,8 +1,9 @@
-// Complete catalog of 40 Playable Alpine Trophies & Achievements for SWITCHBACK:
-// combines the 16 original Table Challenges with 24 new mastery trophies spanning the 3rd
-// Summit Spiral ramp, Coal Bunker Saucer, A-L-P-I-N-E standups, dual spinners, 5 Steam Domes,
-// 48 named combos, 36 timetable legs, 6 multiball modes, 3 wizard modes, and 10x bonus ladder.
+// Complete catalog of 80 Playable Alpine Trophies & Achievements for SWITCHBACK:
+// combines the 16 original Table Challenges, 24 Core Mastery Trophies, and 40 Grand Mastery
+// Trophies spanning all 24 named shots, 72 timetable legs (12 lines), 72 station awards,
+// 12 multiballs, 4 wizards, 96 named combos, 480Hz replay tapes, and 25M score milestones.
 import { TABLE_CHALLENGES } from '../modes/sixteen-table-challenges.js';
+import { ALPINE_GRAND_TROPHIES } from './alpine-trophies-master-catalog.js';
 
 function masterTrophy(id, title, tier, category, metric, goal, points, desc) {
   return Object.freeze({
@@ -35,8 +36,8 @@ export const ALPINE_MASTER_TROPHIES = Object.freeze([
   masterTrophy('named-combo-conductor', 'COMBO VIRTUOSO', 'Silver', 'Combos', 'namedCombosDiscovered', 10, 45_000, 'Discover 10 distinct named Alpine Railway Combos in one match.'),
   masterTrophy('three-shot-master', 'TRIPLE LINE MASTER', 'Gold', 'Combos', 'threeShotCombos', 3, 55_000, 'Execute 3 distinct 3-shot named Alpine Combos.'),
   masterTrophy('timetable-voyager', 'TIMETABLE VOYAGER', 'Bronze', 'Timetables', 'timetableLegsCompleted', 6, 30_000, 'Complete 6 Alpine Timetable station legs (1 full mountain line).'),
-  masterTrophy('timetable-mountaineer', 'HIGH PASS DISPATCHER', 'Silver', 'Timetables', 'timetableLegsCompleted', 18, 50_000, 'Complete 18 of 36 Alpine Timetable legs.'),
-  masterTrophy('timetable-sovereign', '36-STATION SOVEREIGN', 'Platinum', 'Timetables', 'timetableLegsCompleted', 36, 120_000, 'Conquer all 36 Alpine Route Legs and claim all 36 Station Awards.'),
+  masterTrophy('timetable-mountaineer', 'HIGH PASS DISPATCHER', 'Silver', 'Timetables', 'timetableLegsCompleted', 18, 50_000, 'Complete 18 Alpine Timetable station legs (3 full mountain lines).'),
+  masterTrophy('timetable-sovereign', '36-STATION SOVEREIGN', 'Platinum', 'Timetables', 'timetableLegsCompleted', 36, 120_000, 'Conquer 36 Alpine Route Legs (6 complete mountain lines) and their Station Awards.'),
   masterTrophy('bonus-ladder-8x', 'BONUS HOLD 8×', 'Silver', 'Bonus', 'peakBonusMultiplier', 8, 40_000, 'Climb the end-of-ball bonus multiplier ladder to 8×.'),
   masterTrophy('bonus-ladder-10x', 'TEN-FOLD SOVEREIGN', 'Gold', 'Bonus', 'peakBonusMultiplier', 10, 65_000, 'Max out the end-of-ball bonus multiplier ladder at 10×.'),
   masterTrophy('glacier-wizard-clear', 'GLACIER MIDNIGHT ACE', 'Gold', 'Wizards', 'glacierWizardRuns', 1, 70_000, 'Reach Glacier Midnight Express Mini-Wizard Mode.'),
@@ -59,8 +60,15 @@ const BASE_CHALLENGE_TROPHIES = TABLE_CHALLENGES.map((c) =>
   }),
 );
 
-/** Complete unified list of all 40 Playable Alpine Trophies & Achievements. */
+/** All 64 non-challenge trophies evaluated directly by the Trophy Progress Evaluator. */
+export const EVALUABLE_ALPINE_TROPHIES = Object.freeze([
+  ...ALPINE_MASTER_TROPHIES,
+  ...ALPINE_GRAND_TROPHIES,
+]);
+
+/** Complete unified list of all 80 Playable Alpine Trophies & Achievements. */
 export const ALL_ALPINE_TROPHIES = Object.freeze([
   ...BASE_CHALLENGE_TROPHIES,
   ...ALPINE_MASTER_TROPHIES,
+  ...ALPINE_GRAND_TROPHIES,
 ]);

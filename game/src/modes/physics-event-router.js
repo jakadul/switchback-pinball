@@ -147,18 +147,23 @@ export function createPhysicsEventRouter(ctx) {
         mechanics?.solenoids.fire(ev.id);
         addScore(out, scaleBySteam(SCORE_VALUES.bumperHit, mult), 'bumper');
         steam.addSteam(STEAM_DELTAS.bumperHit);
+        if (ev.id === 'dome-signal-west' || ev.id === 'dome-signal-east') {
+          expanded.processNamedCombo(out, ev.id, steam.multiplier());
+        }
         expanded.applyTimetableProgress(out, { kind: 'bumper', tier: ev.tier ?? 'main' }, mult);
         if (match.phase === 'playing') {
           const mbRes = multiballManager.onBumperHit({ steamMultiplier: steam.multiplier(), currentActiveBalls: physics.activeBalls().length });
           if (mbRes.started) triggerExtraMultiballStart(out, mbRes);
         }
-        if (match.phase === 'drill-mode') checkDrillProgress(out, 'bumper');
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'bumper', { id: ev.id, tier: ev.tier ?? 'main' });
         break;
       case 'slingshot':
         mechanics?.solenoids.fire(ev.id === 'left' ? 'sling-left' : 'sling-right');
         mechanics?.rubber.recordRubberImpact('slingshot', ev);
         mechanics?.ballSpin.onTangentialImpact(ev.ballId, ev.speed, ev.id === 'left' ? 1 : -1);
         addScore(out, scaleBySteam(SCORE_VALUES.slingshotHit, mult), 'slingshot');
+        expanded.processNamedCombo(out, ev.id === 'left' ? 'sling-left' : 'sling-right', steam.multiplier());
+        if (match.phase === 'drill-mode') checkDrillProgress(out, 'slingshot', { id: ev.id });
         break;
       case 'rubber-post':
         mechanics?.rubber.recordRubberImpact('rubber-post', ev);
@@ -181,6 +186,10 @@ export function createPhysicsEventRouter(ctx) {
         mechanics?.crossingGate.onRampMade(ev.id);
         telemetry?.ramps.recordRampMade({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
         handleMajorShot(out, ev.id, { isRamp: true });
+        if (match.phase === 'playing') {
+          const rampMb = multiballManager.onRampMade(ev.id, physics.activeBalls().length);
+          if (rampMb.started) triggerExtraMultiballStart(out, rampMb);
+        }
         break;
       case 'standup-target':
         expanded.handleStandupTarget(ev, out, mult);
@@ -361,6 +370,7 @@ export function createPhysicsEventRouter(ctx) {
       if (!laneRes) return;
       addScore(out, laneRes.points, 'top-lane');
       emit(out, { type: 'top-lane', ...laneRes });
+      expanded.processNamedCombo(out, ev.id, steam.multiplier());
       const sk = skillCombo.checkTopLaneSkillShot({ isSkillLane: laneRes.isSkillLane, steamMultiplier: mult });
       if (sk) {
         addScore(out, sk.points, 'skill-shot');

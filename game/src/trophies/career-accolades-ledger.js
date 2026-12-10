@@ -1,5 +1,5 @@
-// Career Accolades Ledger combining the 40-Trophy evaluator, 24-Rank Conductor Ladder
-// (up to 10,000,000 pts), and 10x Bonus Multiplier Ladder with safe localStorage persistence.
+// Career Accolades Ledger combining the 80-Trophy evaluator, 36-Rank Conductor Ladder
+// (up to 25,000,000 pts), and 10x Bonus Multiplier Ladder with safe localStorage persistence.
 import { createTrophyProgressEvaluator } from './trophy-progress-evaluator.js';
 import { CONDUCTOR_RANKS, resolveConductorRank } from './conductor-twenty-four-ranks.js';
 import { createBonusMultiplierLadder, BONUS_LADDER_MAX_X } from './bonus-10x-multiplier-ladder.js';

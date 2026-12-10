@@ -1,7 +1,8 @@
-// 24 focused Practice Shot Drills built on the real 480Hz physics table. Assembles all 24
-// dedicated drill modules under `src/drills/` — the original 12 core drills plus 12 advanced
-// drills covering Summit Spiral, Coal Bunker Saucer, A-L-P-I-N-E standups, Gorge Spinner,
-// 4-Ball Multiball Control, Backhand Cross-Ramp, Named Combo Chaining, and 5-Dome Steam Churn.
+// 36 focused Practice Shot Drills built on the real 480Hz physics table. Assembles all 36
+// dedicated drill modules under `src/drills/` — the 12 core drills, 12 advanced Sprint 3 drills,
+// and 12 master Sprint 4 drills (`master-alpine-drills-pack.js`) covering 4-shot grand combos,
+// backhand Summit Spiral, 4-ball wizard survival, 12-multiball separation, dual saucer transfer,
+// slingshot nudge recovery, Upper Signal Dome churn, and the 6-ramp Trans-Alpine Marathon.
 import { FOREHAND_TRESTLE_DRILL, evaluateForehandTrestle } from '../drills/forehand-trestle-drill.js';
 import { BACKHAND_VIADUCT_DRILL, evaluateBackhandViaduct } from '../drills/backhand-viaduct-drill.js';
 import { CROSS_TRESTLE_SWITCHBACK_DRILL, evaluateCrossTrestleSwitchback } from '../drills/cross-trestle-switchback-drill.js';
@@ -26,6 +27,7 @@ import { UPPER_FLIPPER_SPIRAL_FEED_DRILL, evaluateUpperFlipperSpiralFeed } from 
 import { FIVE_DOME_STEAM_CHURN_DRILL, evaluateFiveDomeSteamChurn } from '../drills/five-dome-steam-churn-drill.js';
 import { DROP_CATCH_POST_PASS_DRILL, evaluateDropCatchPostPass } from '../drills/drop-catch-post-pass-drill.js';
 import { SUMMIT_ROLLOVER_LANE_CHANGE_DRILL, evaluateSummitRolloverLaneChange } from '../drills/summit-rollover-lane-change-drill.js';
+import { MASTER_TWELVE_DRILLS, MASTER_DRILL_EVALUATORS } from '../drills/master-alpine-drills-pack.js';
 
 export const CORE_TWELVE_DRILLS = Object.freeze([
   FOREHAND_TRESTLE_DRILL,
@@ -58,8 +60,13 @@ export const ALL_TWENTY_FOUR_DRILLS = Object.freeze([
   SUMMIT_ROLLOVER_LANE_CHANGE_DRILL,
 ]);
 
-/** Backward-compatible export carrying all 24 playable shot drills. */
-export const PRACTICE_DRILLS = ALL_TWENTY_FOUR_DRILLS;
+export const ALL_THIRTY_SIX_DRILLS = Object.freeze([
+  ...ALL_TWENTY_FOUR_DRILLS,
+  ...MASTER_TWELVE_DRILLS,
+]);
+
+/** Complete export carrying all 36 playable 480Hz shot drills. */
+export const PRACTICE_DRILLS = ALL_THIRTY_SIX_DRILLS;
 
 const DRILL_EVALUATORS = Object.freeze({
   'forehand-trestle': evaluateForehandTrestle,
@@ -86,6 +93,7 @@ const DRILL_EVALUATORS = Object.freeze({
   'five-dome-steam-churn': evaluateFiveDomeSteamChurn,
   'drop-catch-post-pass': evaluateDropCatchPostPass,
   'summit-rollover-lane-change': evaluateSummitRolloverLaneChange,
+  ...MASTER_DRILL_EVALUATORS,
 });
 
 /** Evaluate a drill attempt using its dedicated drill grading module. */
@@ -139,7 +147,11 @@ export function createPracticeDrillRunner() {
     else if (g.type === 'spinner-clicks' && kind === 'spinner-click' && (g.target === 'any' || payload.spinnerId === g.target)) {
       delta = Math.max(1, Number(payload.clicks) || 1);
     } else if (g.type === 'named-combo' && kind === 'named-combo') delta = 1;
+    else if (g.type === 'four-shot-combo' && kind === 'named-combo' && (payload.length ?? 0) >= 4) delta = 1;
     else if (g.type === 'bumper-hits' && kind === 'bumper') delta = 1;
+    else if (g.type === 'signal-bumper' && kind === 'bumper' && payload.tier === 'signal') delta = 1;
+    else if (g.type === 'saucer-or-scoop' && (kind === 'saucer' || (kind === 'shot' && payload.id === 'roundhouse'))) delta = 1;
+    else if (g.type === 'slingshot-recover' && (kind === 'slingshot' || kind === 'live-catch' || kind === 'cradle' || kind === 'drop-catch')) delta = 1;
     else if (g.type === 'top-lane-complete' && kind === 'top-lane-complete') delta = 1;
     else if (g.type === 'skill-shot' && kind === 'skill-shot') delta = 1;
     else if (g.type === 'bridge-save' && kind === 'bridge-save') delta = 1;

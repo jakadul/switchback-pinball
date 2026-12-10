@@ -1,7 +1,7 @@
-// Live Trophy Progress Evaluator for all 40 Playable Alpine Trophies & Achievements.
-// Evaluates the 24 new mastery trophies directly against live match telemetry while reflecting
-// the 16 base Table Challenges so total unlocked count out of 40 is strictly accurate.
-import { ALL_ALPINE_TROPHIES, ALPINE_MASTER_TROPHIES } from './alpine-trophies-catalog.js';
+// Live Trophy Progress Evaluator for all 80 Playable Alpine Trophies & Achievements.
+// Evaluates all 64 mastery & grand trophies directly against live match telemetry while reflecting
+// the 16 base Table Challenges so total unlocked count out of 80 is strictly accurate.
+import { ALL_ALPINE_TROPHIES, EVALUABLE_ALPINE_TROPHIES } from './alpine-trophies-catalog.js';
 
 export function createTrophyProgressEvaluator(initialUnlockedIds = []) {
   const unlockedIds = new Set(initialUnlockedIds);
@@ -9,13 +9,13 @@ export function createTrophyProgressEvaluator(initialUnlockedIds = []) {
 
   /**
    * Evaluate live match metrics. Synchronizes base challenge unlocks and awards newly cleared
-   * mastery trophies (out of the 24 new master trophies).
+   * mastery & grand trophies (out of the 64 directly evaluated Alpine trophies).
    */
   function evaluate(metrics = {}, baseChallengeCompletedIds = []) {
     for (const id of baseChallengeCompletedIds) unlockedIds.add(id);
 
     const newlyUnlocked = [];
-    for (const trophy of ALPINE_MASTER_TROPHIES) {
+    for (const trophy of EVALUABLE_ALPINE_TROPHIES) {
       if (unlockedIds.has(trophy.id)) continue;
       const value = metrics[trophy.metric] ?? 0;
       if (value >= trophy.goal) {

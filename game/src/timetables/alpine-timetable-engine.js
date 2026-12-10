@@ -1,7 +1,7 @@
-// Master Alpine Timetable Engine managing all 36 playable Alpine Route Legs (6 railway lines ×
-// 6 stations) and triggering all 36 Station Awards live during play. Advances leg-by-leg on
+// Master Alpine Timetable Engine managing all 72 playable Alpine Route Legs (12 railway lines ×
+// 6 stations) and triggering all 72 Station Awards live during play. Advances leg-by-leg on
 // real playfield shots, ramps, saucers, banks, standups, spinners, bumpers, and top lanes,
-// tracks vertical elevation climbed, and publishes complete live progress to `snapshot.timetables`.
+// tracks vertical elevation climbed (1,120 m → 4,480 m), and publishes progress to `snapshot.timetables`.
 import { scaleBySteam } from '../rules/scoring-values.js';
 import { TIMBERLINE_LINE_META, TIMBERLINE_TIMETABLE_LEGS } from './timberline-timetable-legs.js';
 import { GORGE_VIADUCT_LINE_META, GORGE_VIADUCT_TIMETABLE_LEGS } from './gorge-viaduct-timetable-legs.js';
@@ -9,6 +9,12 @@ import { SNOWSHED_SPRINT_LINE_META, SNOWSHED_SPRINT_TIMETABLE_LEGS } from './sno
 import { SWITCHYARD_LINE_META, SWITCHYARD_TIMETABLE_LEGS } from './switchyard-timetable-legs.js';
 import { IRON_TRESTLE_LINE_META, IRON_TRESTLE_TIMETABLE_LEGS } from './iron-trestle-timetable-legs.js';
 import { SUMMIT_MAIL_LINE_META, SUMMIT_MAIL_TIMETABLE_LEGS } from './summit-mail-timetable-legs.js';
+import { GLACIER_COGWHEEL_LINE_META, GLACIER_COGWHEEL_TIMETABLE_LEGS } from './glacier-cogwheel-timetable-legs.js';
+import { CHAMOIS_SWITCHYARD_LINE_META, CHAMOIS_SWITCHYARD_TIMETABLE_LEGS } from './chamois-switchyard-timetable-legs.js';
+import { EDELWEISS_VIADUCT_LINE_META, EDELWEISS_VIADUCT_TIMETABLE_LEGS } from './edelweiss-viaduct-timetable-legs.js';
+import { AVALANCHE_SNOWPLOW_LINE_META, AVALANCHE_SNOWPLOW_TIMETABLE_LEGS } from './avalanche-snowplow-timetable-legs.js';
+import { MIDNIGHT_MAIL_LINE_META, MIDNIGHT_MAIL_TIMETABLE_LEGS } from './midnight-mail-coach-timetable-legs.js';
+import { TRANS_ALPINE_EXPRESS_LINE_META, TRANS_ALPINE_EXPRESS_TIMETABLE_LEGS } from './trans-alpine-express-timetable-legs.js';
 import { STATION_AWARDS, applyStationAward } from './station-awards-catalog.js';
 
 export const ALPINE_TIMETABLE_LINES = Object.freeze([
@@ -18,9 +24,15 @@ export const ALPINE_TIMETABLE_LINES = Object.freeze([
   Object.freeze({ ...SWITCHYARD_LINE_META, legs: SWITCHYARD_TIMETABLE_LEGS }),
   Object.freeze({ ...IRON_TRESTLE_LINE_META, legs: IRON_TRESTLE_TIMETABLE_LEGS }),
   Object.freeze({ ...SUMMIT_MAIL_LINE_META, legs: SUMMIT_MAIL_TIMETABLE_LEGS }),
+  Object.freeze({ ...GLACIER_COGWHEEL_LINE_META, legs: GLACIER_COGWHEEL_TIMETABLE_LEGS }),
+  Object.freeze({ ...CHAMOIS_SWITCHYARD_LINE_META, legs: CHAMOIS_SWITCHYARD_TIMETABLE_LEGS }),
+  Object.freeze({ ...EDELWEISS_VIADUCT_LINE_META, legs: EDELWEISS_VIADUCT_TIMETABLE_LEGS }),
+  Object.freeze({ ...AVALANCHE_SNOWPLOW_LINE_META, legs: AVALANCHE_SNOWPLOW_TIMETABLE_LEGS }),
+  Object.freeze({ ...MIDNIGHT_MAIL_LINE_META, legs: MIDNIGHT_MAIL_TIMETABLE_LEGS }),
+  Object.freeze({ ...TRANS_ALPINE_EXPRESS_LINE_META, legs: TRANS_ALPINE_EXPRESS_TIMETABLE_LEGS }),
 ]);
 
-/** Flat catalog of all 36 playable Alpine Route Legs (6 lines × 6 stations). */
+/** Flat catalog of all 72 playable Alpine Route Legs (12 lines × 6 stations). */
 export const ALPINE_TIMETABLE_LEGS = Object.freeze([
   ...TIMBERLINE_TIMETABLE_LEGS,
   ...GORGE_VIADUCT_TIMETABLE_LEGS,
@@ -28,13 +40,19 @@ export const ALPINE_TIMETABLE_LEGS = Object.freeze([
   ...SWITCHYARD_TIMETABLE_LEGS,
   ...IRON_TRESTLE_TIMETABLE_LEGS,
   ...SUMMIT_MAIL_TIMETABLE_LEGS,
+  ...GLACIER_COGWHEEL_TIMETABLE_LEGS,
+  ...CHAMOIS_SWITCHYARD_TIMETABLE_LEGS,
+  ...EDELWEISS_VIADUCT_TIMETABLE_LEGS,
+  ...AVALANCHE_SNOWPLOW_TIMETABLE_LEGS,
+  ...MIDNIGHT_MAIL_TIMETABLE_LEGS,
+  ...TRANS_ALPINE_EXPRESS_TIMETABLE_LEGS,
 ]);
 
 function legMatchesEvent(leg, event) {
   if (!leg || !event) return false;
   if (leg.targetKind === 'shot') return event.kind === 'shot' && event.target === leg.targetId;
   if (leg.targetKind === 'saucer') return event.kind === 'saucer' && event.target === leg.targetId;
-  if (leg.targetKind === 'standup') return event.kind === 'standup' && (event.target === leg.targetId || event.target === 'alpine');
+  if (leg.targetKind === 'standup') return event.kind === 'standup' && (leg.targetId === 'alpine' || event.target === leg.targetId || event.target === 'alpine');
   if (leg.targetKind === 'bank') return event.kind === 'bank' && event.target === leg.targetId;
   if (leg.targetKind === 'spinner') return event.kind === 'spinner' && event.target === leg.targetId;
   if (leg.targetKind === 'top-lane-set') return event.kind === 'top-lane-set';

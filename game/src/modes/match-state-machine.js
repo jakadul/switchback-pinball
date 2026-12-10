@@ -1,7 +1,7 @@
 // Master SWITCHBACK match state machine & clean public API `createGameRules(layout, options)`.
-// Wires the 480Hz physics table, all rule modules, 48 named combos, 6 multiball modes, 3 wizard
-// modes, 36 timetable legs + 36 station awards, 40 trophies, 24 conductor ranks, 10x bonus ladder,
-// 24 practice shot drills, and deterministic 480Hz replay tape recording.
+// Wires the 480Hz physics table, 24 named shots, 94 playfield LED inserts, 96 named combos,
+// 12 multiball modes, 4 wizard modes, 72 timetable legs (12 lines) + 72 station awards,
+// 80 trophies, 36 conductor ranks (to 25M), 10x bonus ladder, 36 shot drills, and 480Hz replay tape.
 import { PHYSICS, mulberry32 } from '../core/math-and-constants.js';
 import { createSwitchbackSequence } from '../rules/switchback-route-sequence.js';
 import { createHeadlampController } from '../rules/headlamp-picks-the-lit-shot.js';

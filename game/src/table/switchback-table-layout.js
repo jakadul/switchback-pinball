@@ -197,7 +197,7 @@ export const SHOTS = Object.freeze([
   { id: 'gorge', label: 'GORGE ORBIT', sensor: 'orbit-right-entry', signal: { x: mirrorX(6.4), y: 46.5 } },
 ]);
 
-/** All 18 real named pinball shots on the SWITCHBACK table with coordinates, triggers and base scores. */
+/** All 24 real named pinball shots on the SWITCHBACK table with coordinates, triggers and base scores. */
 export const NAMED_SHOTS = Object.freeze([
   Object.freeze({ id: 'tunnel', label: 'TUNNEL ORBIT', zone: 'left-orbit', x: 2.2, y: 50.0, trigger: 'sensor:orbit-left-entry', flipper: 'right', baseScore: 25_000 }),
   Object.freeze({ id: 'trestle', label: 'TIMBER TRESTLE RAMP', zone: 'left-ramp', x: 11.3, y: 52.8, trigger: 'ramp:trestle', flipper: 'right', baseScore: 25_000 }),
@@ -210,11 +210,17 @@ export const NAMED_SHOTS = Object.freeze([
   Object.freeze({ id: 'rail-bank', label: 'R-A-I-L DROP BANK', zone: 'left-bank', x: 4.9, y: 61.2, trigger: 'drop-bank:rail', flipper: 'right', baseScore: 18_000 }),
   Object.freeze({ id: 'alpine-left', label: 'A-L-P LEFT STANDUPS', zone: 'west-wall', x: 0.75, y: 36.1, trigger: 'standup:alpine-left', flipper: 'right', baseScore: 14_000 }),
   Object.freeze({ id: 'alpine-right', label: 'I-N-E RIGHT STANDUPS', zone: 'east-wall', x: mirrorX(0.75), y: 36.1, trigger: 'standup:alpine-right', flipper: 'left', baseScore: 14_000 }),
-  Object.freeze({ id: 'summit-lanes', label: 'S-U-M-M-I-T ROLLOVERS', zone: 'top-lanes', x: CX, y: 90.5, trigger: 'sensor:lane-summit', flipper: 'plunger', baseScore: 15_000 }),
+  Object.freeze({ id: 'lane-west', label: 'WEST SUMMIT ROLLOVER', zone: 'top-lanes', x: 17.6, y: 90.5, trigger: 'sensor:lane-west', flipper: 'plunger', baseScore: 15_000 }),
+  Object.freeze({ id: 'lane-summit', label: 'CENTER SUMMIT ROLLOVER', zone: 'top-lanes', x: CX, y: 90.5, trigger: 'sensor:lane-summit', flipper: 'plunger', baseScore: 15_000 }),
+  Object.freeze({ id: 'lane-east', label: 'EAST SUMMIT ROLLOVER', zone: 'top-lanes', x: 31.0, y: 90.5, trigger: 'sensor:lane-east', flipper: 'plunger', baseScore: 15_000 }),
   Object.freeze({ id: 'tunnel-spinner', label: 'TUNNEL SIGNAL SPINNER', zone: 'left-orbit', x: 2.2, y: 54.0, trigger: 'spinner:tunnelSpinner', flipper: 'right', baseScore: 12_000 }),
   Object.freeze({ id: 'gorge-spinner', label: 'GORGE CANYON SPINNER', zone: 'right-orbit', x: mirrorX(2.2), y: 54.0, trigger: 'spinner:gorgeSpinner', flipper: 'left', baseScore: 12_000 }),
   Object.freeze({ id: 'express-cross', label: 'UPPER EXPRESS CROSS-SHOT', zone: 'upper-right', x: 42.4, y: 68.0, trigger: 'flipper:express', flipper: 'express', baseScore: 18_000 }),
-  Object.freeze({ id: 'steam-domes', label: 'FIVE STEAM DOME CLUSTER', zone: 'upper-bumpers', x: CX, y: 81.5, trigger: 'bumper:dome-summit', flipper: 'plunger', baseScore: 9_000 }),
+  Object.freeze({ id: 'steam-domes', label: 'BOILER STEAM DOME CLUSTER', zone: 'upper-bumpers', x: CX, y: 85.6, trigger: 'bumper:dome-summit', flipper: 'plunger', baseScore: 9_000 }),
+  Object.freeze({ id: 'signal-dome-west', label: 'UPPER SIGNAL WEST BUMPER', zone: 'upper-bumpers', x: 11.4, y: 76.2, trigger: 'bumper:dome-signal-west', flipper: 'right', baseScore: 9_500 }),
+  Object.freeze({ id: 'signal-dome-east', label: 'UPPER SIGNAL EAST BUMPER', zone: 'upper-bumpers', x: mirrorX(11.4), y: 76.2, trigger: 'bumper:dome-signal-east', flipper: 'left', baseScore: 9_500 }),
+  Object.freeze({ id: 'sling-left', label: 'WEST CANYON SLINGSHOT', zone: 'lower-left', x: 9.2, y: 24.5, trigger: 'slingshot:left', flipper: 'left', baseScore: 6_000 }),
+  Object.freeze({ id: 'sling-right', label: 'EAST CANYON SLINGSHOT', zone: 'lower-right', x: mirrorX(9.2), y: 24.5, trigger: 'slingshot:right', flipper: 'right', baseScore: 6_000 }),
   Object.freeze({ id: 'canyon-kickback', label: 'CANYON OUTLANE KICKBACK', zone: 'left-outlane', x: 1.8, y: 7.5, trigger: 'kickback:left', flipper: 'left', baseScore: 8_000 }),
   Object.freeze({ id: 'brass-bridge', label: 'BRASS DRAIN BRIDGE SAVE', zone: 'center-drain', x: CX, y: 7.2, trigger: 'bridge:center', flipper: 'bridge', baseScore: 10_000 }),
 ]);

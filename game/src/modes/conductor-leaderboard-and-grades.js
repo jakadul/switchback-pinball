@@ -6,15 +6,16 @@
 const STORAGE_KEY = 'switchback_pinball_conductor_v2';
 
 export const CONDUCTOR_BENCHMARKS = Object.freeze([
-  Object.freeze({ rank: 1, title: 'GRAND TRANS-ALPINE MARSHAL', initials: 'GTM', score: 10_000_000, grade: 'S+' }),
-  Object.freeze({ rank: 2, title: 'IRON PASS INSPECTOR', initials: 'IPI', score: 7_500_000, grade: 'S+' }),
-  Object.freeze({ rank: 3, title: 'GRAND ALPINE CONDUCTOR', initials: 'SWR', score: 5_000_000, grade: 'S' }),
-  Object.freeze({ rank: 4, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 3_800_000, grade: 'S' }),
-  Object.freeze({ rank: 5, title: 'VIADUCT MASTER', initials: 'VDT', score: 2_500_000, grade: 'A' }),
-  Object.freeze({ rank: 6, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 1_500_000, grade: 'A' }),
-  Object.freeze({ rank: 7, title: 'GORGE DISPATCHER', initials: 'GRG', score: 750_000, grade: 'B' }),
-  Object.freeze({ rank: 8, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 350_000, grade: 'B' }),
-  Object.freeze({ rank: 9, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 120_000, grade: 'C' }),
+  Object.freeze({ rank: 1, title: 'SUPREME TRANS-ALPINE SOVEREIGN', initials: 'STS', score: 25_000_000, grade: 'S+' }),
+  Object.freeze({ rank: 2, title: 'SNOWPLOW VANGUARD GENERAL', initials: 'SVG', score: 15_000_000, grade: 'S+' }),
+  Object.freeze({ rank: 3, title: 'GRAND TRANS-ALPINE MARSHAL', initials: 'GTM', score: 10_000_000, grade: 'S+' }),
+  Object.freeze({ rank: 4, title: 'AVALANCHE RELIEF CAPTAIN', initials: 'ARC', score: 6_500_000, grade: 'S' }),
+  Object.freeze({ rank: 5, title: 'SUMMIT EXPRESS CHIEF', initials: 'ALP', score: 3_800_000, grade: 'S' }),
+  Object.freeze({ rank: 6, title: 'VIADUCT MASTER', initials: 'VDT', score: 2_500_000, grade: 'A' }),
+  Object.freeze({ rank: 7, title: 'TIMBERLINE ENGINEER', initials: 'TMB', score: 1_500_000, grade: 'A' }),
+  Object.freeze({ rank: 8, title: 'GORGE DISPATCHER', initials: 'GRG', score: 750_000, grade: 'B' }),
+  Object.freeze({ rank: 9, title: 'SWITCHYARD BRAKEMAN', initials: 'SWY', score: 350_000, grade: 'B' }),
+  Object.freeze({ rank: 10, title: 'MOUNTAIN FIREMAN', initials: 'STM', score: 120_000, grade: 'C' }),
 ]);
 
 /** Compute post-match Grade (S / A / B / C) from score plus skill & objective mastery. */
@@ -133,7 +134,8 @@ export function createConductorLeaderboard() {
       .map((item, idx) => ({ ...item, rank: idx + 1 }));
 
     state.entries = mergedEntries;
-    const placement = mergedEntries.findIndex((e) => e === entry) + 1;
+    const placement =
+      mergedEntries.findIndex((e) => e.isPlayer && e.score === score && e.initials === entry.initials) + 1;
     save();
 
     return {

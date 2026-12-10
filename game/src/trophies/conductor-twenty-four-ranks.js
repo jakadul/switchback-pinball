@@ -1,13 +1,13 @@
-// Complete 24-tier Alpine Conductor Rank Ladder from Rank 1 (Apprentice Oiler, 0 pts) up to
-// Rank 24 (Grand Trans-Alpine Marshal, 10,000,000 pts). Computes exact current rank, next rank
-// milestone, progress ratio, railway insignia, and match grade from live score.
+// Complete 36-tier Alpine Conductor Rank Ladder from Rank 1 (Apprentice Oiler, 0 pts) up to
+// Rank 36 (Supreme Trans-Alpine Sovereign, 25,000,000 pts). Computes exact current rank, next
+// rank milestone, progress ratio, railway insignia, and match grade from live score.
 import { clamp } from '../core/math-and-constants.js';
 
 function rank(tier, title, shortCode, minScore, grade, insignia) {
   return Object.freeze({ tier, title, shortCode, minScore, grade, insignia });
 }
 
-/** All 24 Alpine Conductor Ranks peaking at 10,000,000 points. */
+/** All 36 Alpine Conductor Ranks peaking at 25,000,000 points. */
 export const CONDUCTOR_RANKS = Object.freeze([
   rank(1, 'APPRENTICE OILER', 'OIL', 0, 'C', 'Bronze Oilcan'),
   rank(2, 'YARD COUPLER', 'CPL', 40_000, 'C', 'Iron Link'),
@@ -33,6 +33,18 @@ export const CONDUCTOR_RANKS = Object.freeze([
   rank(22, 'TRANS-ALPINE DIRECTOR', 'TAD', 8_200_000, 'S+', 'Crown Locomotive'),
   rank(23, 'SOVEREIGN SUMMIT MASTER', 'SSM', 9_100_000, 'S+', 'Gilded Summit Crest'),
   rank(24, 'GRAND TRANS-ALPINE MARSHAL', 'GTM', 10_000_000, 'S+', 'Trans-Alpine Marshal Star'),
+  rank(25, 'GLACIER COGWHEEL ADMIRAL', 'GCA', 11_000_000, 'S+', 'Cogwheel Compass'),
+  rank(26, 'CHAMOIS PASS OVERSEER', 'CPO', 12_100_000, 'S+', 'Alpine Horn Crest'),
+  rank(27, 'EDELWEISS ARCH CHANCELLOR', 'EAC', 13_250_000, 'S+', 'Edelweiss Keystone'),
+  rank(28, 'SNOWPLOW VANGUARD GENERAL', 'SVG', 14_500_000, 'S+', 'Steel Wedge Shield'),
+  rank(29, 'MIDNIGHT MAIL COMMANDER', 'MMC', 15_800_000, 'S+', 'Starlight Mail Seal'),
+  rank(30, 'IRON PASS HIGH WARDEN', 'IPW', 17_100_000, 'S+', 'Storm Signal Crown'),
+  rank(31, 'HELIX SUMMIT GOVERNOR', 'HSG', 18_400_000, 'S+', 'Triple Helix Crest'),
+  rank(32, 'TWELVE-LINE IMPERIAL MARSHAL', 'TLM', 19_700_000, 'S+', 'Twelve-Line Laurel'),
+  rank(33, 'CONTINENTAL RAILWAY MAGNATE', 'CRM', 21_000_000, 'S+', 'Continental Medallion'),
+  rank(34, 'ALPINE CROWN ARCH-ENGINEER', 'ACA', 22_300_000, 'S+', 'Diamond Boiler Star'),
+  rank(35, 'ETERNAL SWITCHBACK MONARCH', 'ESM', 23_650_000, 'S+', 'Sovereign Turntable'),
+  rank(36, 'SUPREME TRANS-ALPINE SOVEREIGN', 'STS', 25_000_000, 'S+', 'Supreme Alpine Crown'),
 ]);
 
 /** Resolve live rank, next milestone, and normalized progress ratio for any numeric score. */

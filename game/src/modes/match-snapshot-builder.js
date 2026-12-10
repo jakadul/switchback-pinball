@@ -14,12 +14,12 @@ import {
   SAUCERS,
 } from '../table/switchback-table-layout.js';
 import { predictFeed } from '../physics/predictable-inlane-guides.js';
-import { ALPINE_ROUTES } from './route-catalog-six-lines.js';
-import { ALL_TWENTY_FOUR_DRILLS } from './twelve-practice-shot-drills.js';
-import { ALL_ALPINE_COMBOS } from '../combos/alpine-combo-catalog-three-shot.js';
+import { PLAYFIELD_INSERTS, evaluatePlayfieldInserts } from '../lights/playfield-insert-catalog.js';
+import { ALL_THIRTY_SIX_DRILLS } from './twelve-practice-shot-drills.js';
+import { ALL_NINETY_SIX_ALPINE_COMBOS } from '../combos/alpine-combo-catalog-four-shot.js';
 import { MULTIBALL_MODES } from '../multiballs/multiball-mode-manager.js';
 import { WIZARD_MODES } from '../wizards/wizard-qualification-tracker.js';
-import { ALPINE_TIMETABLE_LEGS } from '../timetables/alpine-timetable-engine.js';
+import { ALPINE_TIMETABLE_LINES, ALPINE_TIMETABLE_LEGS } from '../timetables/alpine-timetable-engine.js';
 import { STATION_AWARDS } from '../timetables/station-awards-catalog.js';
 import { ALL_ALPINE_TROPHIES } from '../trophies/alpine-trophies-catalog.js';
 import { CONDUCTOR_RANKS } from '../trophies/conductor-twenty-four-ranks.js';
@@ -32,15 +32,16 @@ export const TABLE_SCOPE_COUNTS = Object.freeze({
   bumpers: POP_BUMPERS.length,
   ramps: RAMPS.length,
   namedShots: NAMED_SHOTS.length,
+  litInserts: PLAYFIELD_INSERTS.length,
   physicsHz: PHYSICS.hz,
   routes: ALPINE_TIMETABLE_LEGS.length,
-  routeLines: ALPINE_ROUTES.length,
+  routeLines: ALPINE_TIMETABLE_LINES.length,
   multiballs: MULTIBALL_MODES.length,
   wizards: WIZARD_MODES.length,
-  combos: ALL_ALPINE_COMBOS.length,
+  combos: ALL_NINETY_SIX_ALPINE_COMBOS.length,
   stationAwards: STATION_AWARDS.length,
   trophies: ALL_ALPINE_TROPHIES.length,
-  drills: ALL_TWENTY_FOUR_DRILLS.length,
+  drills: ALL_THIRTY_SIX_DRILLS.length,
   conductorRanks: CONDUCTOR_RANKS.length,
   bonusMaxX: BONUS_LADDER_TIERS.length,
   dropTargets: DROP_BANKS.steam.length + DROP_BANKS.rail.length,
@@ -49,7 +50,7 @@ export const TABLE_SCOPE_COUNTS = Object.freeze({
   saucers: SAUCERS.length,
 });
 
-/** Gather live match telemetry metrics used by the 16 Table Challenges and 40 Alpine Trophies. */
+/** Gather live match telemetry metrics used by the 16 Table Challenges and 80 Alpine Trophies. */
 export function collectMatchMetrics(ctx) {
   const {
     physics,
@@ -70,6 +71,7 @@ export function collectMatchMetrics(ctx) {
     wizardTracker,
     timetables,
     accolades,
+    replayTape,
   } = ctx;
 
   const st = steam.snapshot();
@@ -119,18 +121,32 @@ export function collectMatchMetrics(ctx) {
     overpressureStarts: modeStarts('overpressure-steam-frenzy'),
     switchyardStarts: modeStarts('switchyard-crossing-4ball'),
     avalancheStarts: modeStarts('avalanche-rescue-4ball'),
+    twinBoilerStarts: modeStarts('timber-trestle-twin-boiler'),
+    viaductArchwayStarts: modeStarts('stone-viaduct-archway-3ball'),
+    spiralOverdriveStarts: modeStarts('summit-spiral-overdrive-3ball'),
+    alpineStampedeStarts: modeStarts('alpine-standup-stampede-3ball'),
+    spinnerWhirlwindStarts: modeStarts('gorge-spinner-whirlwind-4ball'),
+    nightMailStarts: modeStarts('night-mail-express-4ball'),
     doubleJackpots: jp.doubleJackpotsCollected,
     wizardRuns: wz.completedCount + (wz.active ? 1 : 0) + wzMgr.totalCompleted + (wzMgr.active ? 1 : 0),
     glacierWizardRuns: wizRuns('glacier-midnight-express'),
     avalancheWizardRuns: wizRuns('avalanche-rescue-run'),
+    ironPassWizardRuns: wizRuns('iron-pass-snowstorm'),
     grandFinaleRuns: wizRuns('grand-trans-alpine-finale'),
+    distinctWizardsPlayed: wzMgr.modes.filter((m) => m.completedCount > 0 || m.active).length,
+    rampsTotal: match.rampsTotal,
     summitSpirals: match.summitSpiralsTotal,
     coalBunkers: coal.hits,
     signalDomeHits: physics.bumpers.signalHits(),
     namedCombosDiscovered: ac.discoveredCount,
     threeShotCombos: ac.threeShotHits,
+    fourShotCombos: ac.fourShotHits,
     timetableLegsCompleted: tt.completedLegs,
+    completedTimetableLines: tt.completedLines,
+    stationAwardsClaimed: tt.awardsClaimed,
+    peakElevationM: tt.peakElevationM,
     peakBonusMultiplier: ladder.peakXThisMatch,
+    replayEventsRecorded: replayTape ? replayTape.stateSummary(match.tick).eventCount : 0,
   };
 }
 
@@ -183,7 +199,7 @@ export function buildMatchSnapshot(ctx) {
   const mbMgrSnap = multiballManager.snapshot();
   const wzMgrSnap = wizardTracker.snapshot();
 
-  return {
+  const snap = {
     phase: match.phase,
     paused: match.paused,
     score: match.score,
@@ -275,4 +291,6 @@ export function buildMatchSnapshot(ctx) {
       tiltDamper: mechanics.tiltDamper.snapshot(),
     },
   };
+  snap.inserts = evaluatePlayfieldInserts(snap);
+  return snap;
 }

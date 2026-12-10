@@ -1,13 +1,13 @@
-// Master Alpine Railway Combo Ledger & Tracker wiring all 48 named 2-shot and 3-shot combos,
-// dynamic timing window, shot-chain matcher, discovery registry, and callout formatter into one
-// cohesive subsystem exposed directly on `getSnapshot().combos`.
-import { ALL_ALPINE_COMBOS } from './alpine-combo-catalog-three-shot.js';
+// Master Alpine Railway Combo Ledger & Tracker wiring all 96 named 2-shot, 3-shot, and 4-shot
+// combos, dynamic timing window, shot-chain matcher, discovery registry, and callout formatter
+// into one cohesive subsystem exposed directly on `getSnapshot().combos`.
+import { ALL_NINETY_SIX_ALPINE_COMBOS as ALL_ALPINE_COMBOS } from './alpine-combo-catalog-four-shot.js';
 import { createComboTimingWindow, COMBO_WINDOW_TUNING } from './combo-timing-window.js';
 import { createComboChainMatcher } from './combo-chain-matcher.js';
 import { formatComboCallout, formatComboLedgerDigest, formatComboSequence } from './combo-callout-formatter.js';
 
 /**
- * Create the complete 48-combo Alpine Railway ledger engine.
+ * Create the complete 96-combo Alpine Railway ledger engine.
  */
 export function createAlpineComboLedger() {
   const windowCtrl = createComboTimingWindow();
@@ -22,6 +22,7 @@ export function createAlpineComboLedger() {
     combosThisBall: 0,
     twoShotHits: 0,
     threeShotHits: 0,
+    fourShotHits: 0,
     bestNamedChain: 0,
     bestShotChain: 0,
     totalComboPoints: 0,
@@ -56,7 +57,8 @@ export function createAlpineComboLedger() {
 
     state.totalCombosHit += 1;
     state.combosThisBall += 1;
-    if (combo.length >= 3) state.threeShotHits += 1;
+    if (combo.length >= 4) state.fourShotHits += 1;
+    else if (combo.length >= 3) state.threeShotHits += 1;
     else state.twoShotHits += 1;
     if (res.namedChainCount > state.bestNamedChain) state.bestNamedChain = res.namedChainCount;
     state.totalComboPoints += res.points;
@@ -127,6 +129,7 @@ export function createAlpineComboLedger() {
     state.combosThisBall = 0;
     state.twoShotHits = 0;
     state.threeShotHits = 0;
+    state.fourShotHits = 0;
     state.bestNamedChain = 0;
     state.bestShotChain = 0;
     state.totalComboPoints = 0;
@@ -145,6 +148,7 @@ export function createAlpineComboLedger() {
       combosThisBall: state.combosThisBall,
       twoShotHits: state.twoShotHits,
       threeShotHits: state.threeShotHits,
+      fourShotHits: state.fourShotHits,
       bestNamedChain: state.bestNamedChain,
       bestShotChain: state.bestShotChain,
       totalComboPoints: state.totalComboPoints,

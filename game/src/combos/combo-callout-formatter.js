@@ -15,6 +15,13 @@ const SHORT_SHOT_NAMES = Object.freeze({
   'alpine-left': 'A-L-P',
   'alpine-right': 'I-N-E',
   'summit-lanes': 'S-U-M-M-I-T',
+  'lane-west': 'WEST LANE',
+  'lane-summit': 'SUMMIT LANE',
+  'lane-east': 'EAST LANE',
+  'signal-dome-west': 'SIG WEST',
+  'signal-dome-east': 'SIG EAST',
+  'sling-left': 'L-SLING',
+  'sling-right': 'R-SLING',
 });
 
 const TIER_PRIORITY = Object.freeze({
@@ -22,6 +29,7 @@ const TIER_PRIORITY = Object.freeze({
   signature: 2,
   advanced: 3,
   master: 4,
+  legendary: 5,
 });
 
 const TIER_BADGES = Object.freeze({
@@ -29,6 +37,7 @@ const TIER_BADGES = Object.freeze({
   signature: 'SIGNATURE SWITCHBACK',
   advanced: 'EXPRESS CHAIN',
   master: 'MASTER RAILWAY COMBO',
+  legendary: 'LEGENDARY 4-SHOT QUARTET',
 });
 
 /** Render a shot ID sequence cleanly as e.g. "TRESTLE → VIADUCT → SPIRAL". */
@@ -46,14 +55,14 @@ export function formatComboCallout({
   namedChainCount = 1,
   isNewDiscovery = false,
   discoveredCount = 0,
-  totalCatalog = 48,
+  totalCatalog = 96,
 }) {
   if (!combo) return null;
   const chainSuffix = namedChainCount > 1 ? ` ×${escalation.toFixed(2).replace(/\.00$/, '')}` : '';
   const discoveryTag = isNewDiscovery ? `NEW ${discoveredCount}/${totalCatalog} · ` : '';
   const seqLine = formatComboSequence(combo.sequence);
   return {
-    code: combo.length >= 3 ? 'named-combo-triple' : 'named-combo',
+    code: combo.length >= 4 ? 'named-combo-quad' : combo.length >= 3 ? 'named-combo-triple' : 'named-combo',
     comboId: combo.id,
     title: `${combo.name}${chainSuffix}`,
     subtitle: `${discoveryTag}${seqLine}`,

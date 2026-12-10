@@ -1,16 +1,18 @@
-// Real-time Shot Chain Matcher for SWITCHBACK's 48 named Alpine Railway Combos.
-// Normalizes raw shot, ramp, saucer, drop-bank, standup-bank, and top-lane identifiers into a
-// rolling 3-shot buffer, prioritizes 3-shot master chains over 2-shot links, and computes an
-// escalating chain multiplier (1.0x up to 3.5x) plus steam-scaled payouts.
+// Real-time Shot Chain Matcher for SWITCHBACK's 96 named Alpine Railway Combos.
+// Normalizes all 24 playfield shot triggers into a rolling 4-shot buffer, prioritizes 4-shot
+// legendary chains over 3-shot and 2-shot links, and computes an escalating multiplier (1.0x..4.0x).
 import { clamp } from '../core/math-and-constants.js';
 import { scaleBySteam } from '../rules/scoring-values.js';
 import { findTwoShotCombo } from './alpine-combo-catalog-two-shot.js';
 import { findThreeShotCombo } from './alpine-combo-catalog-three-shot.js';
+import { findExpandedCombo } from './alpine-combo-catalog-expanded.js';
+import { findFourShotCombo } from './alpine-combo-catalog-four-shot.js';
 
 const SHOT_ALIASES = Object.freeze({
   tunnel: 'tunnel',
   'orbit-left-entry': 'tunnel',
   'tunnel-orbit': 'tunnel',
+  'tunnel-spinner': 'tunnel',
   trestle: 'trestle',
   'timber-trestle': 'trestle',
   viaduct: 'viaduct',
@@ -20,6 +22,7 @@ const SHOT_ALIASES = Object.freeze({
   gorge: 'gorge',
   'orbit-right-entry': 'gorge',
   'gorge-orbit': 'gorge',
+  'gorge-spinner': 'gorge',
   roundhouse: 'roundhouse',
   'roundhouse-scoop': 'roundhouse',
   'coal-bunker': 'coal-bunker',
@@ -32,12 +35,22 @@ const SHOT_ALIASES = Object.freeze({
   'alpine-right': 'alpine-right',
   'summit-lanes': 'summit-lanes',
   summit: 'summit-lanes',
+  'lane-west': 'lane-west',
+  'lane-summit': 'lane-summit',
+  'lane-east': 'lane-east',
+  'signal-dome-west': 'signal-dome-west',
+  'dome-signal-west': 'signal-dome-west',
+  'signal-dome-east': 'signal-dome-east',
+  'dome-signal-east': 'signal-dome-east',
+  'sling-left': 'sling-left',
+  'sling-right': 'sling-right',
 });
 
 export const CHAIN_ESCALATION = Object.freeze({
-  stepBonus: 0.25, // +25% payout per consecutive combo link in the same chain
-  maxMultiplier: 3.5,
+  stepBonus: 0.25,
+  maxMultiplier: 4.0,
   threeShotBonusFactor: 1.15,
+  fourShotBonusFactor: 1.35,
 });
 
 /** Normalize any layout/event shot ID to its canonical combo catalog shot key. */
@@ -47,7 +60,7 @@ export function normalizeComboShotId(rawId) {
 }
 
 /**
- * Create a rolling 2-shot and 3-shot chain matcher bound to the 48 named Alpine Railway Combos.
+ * Create a rolling 2-shot, 3-shot, and 4-shot chain matcher bound to all 96 Alpine Railway Combos.
  */
 export function createComboChainMatcher() {
   const history = [];
@@ -55,17 +68,12 @@ export function createComboChainMatcher() {
   let activeNamedChainCount = 0;
   let lastMatchedId = null;
 
-  /** Compute current chain escalation factor (1.0x..3.5x). */
   function escalationMultiplier(namedHitsInChain) {
     return Number(
       clamp(1 + Math.max(0, namedHitsInChain - 1) * CHAIN_ESCALATION.stepBonus, 1, CHAIN_ESCALATION.maxMultiplier).toFixed(2),
     );
   }
 
-  /**
-   * Push a new shot into the active chain and check for a 3-shot or 2-shot named combo match.
-   * Caller passes `windowOpen: true` when the previous shot's timing window is still active.
-   */
   function pushShot(rawShotId, { windowOpen = false, steamMultiplier = 1, tick = 0 } = {}) {
     const shotId = normalizeComboShotId(rawShotId);
     if (!shotId) return { accepted: false, matched: null };
@@ -78,16 +86,26 @@ export function createComboChainMatcher() {
     }
 
     history.push({ shotId, tick });
-    if (history.length > 4) history.shift();
+    if (history.length > 5) history.shift();
     activeChainLength += 1;
 
     let matched = null;
     const n = history.length;
-    if (n >= 3) {
-      matched = findThreeShotCombo(history[n - 3].shotId, history[n - 2].shotId, history[n - 1].shotId);
+    if (n >= 4) {
+      matched = findFourShotCombo(
+        history[n - 4].shotId,
+        history[n - 3].shotId,
+        history[n - 2].shotId,
+        history[n - 1].shotId,
+      );
+    }
+    if (!matched && n >= 3) {
+      const seq3 = [history[n - 3].shotId, history[n - 2].shotId, history[n - 1].shotId];
+      matched = findThreeShotCombo(seq3[0], seq3[1], seq3[2]) ?? findExpandedCombo(seq3);
     }
     if (!matched && n >= 2) {
-      matched = findTwoShotCombo(history[n - 2].shotId, history[n - 1].shotId);
+      const seq2 = [history[n - 2].shotId, history[n - 1].shotId];
+      matched = findTwoShotCombo(seq2[0], seq2[1]) ?? findExpandedCombo(seq2);
     }
 
     if (!matched) {
@@ -107,7 +125,12 @@ export function createComboChainMatcher() {
     activeNamedChainCount += 1;
     lastMatchedId = matched.id;
     const escalation = escalationMultiplier(activeNamedChainCount);
-    const lengthFactor = matched.length >= 3 ? CHAIN_ESCALATION.threeShotBonusFactor : 1.0;
+    const lengthFactor =
+      matched.length >= 4
+        ? CHAIN_ESCALATION.fourShotBonusFactor
+        : matched.length >= 3
+          ? CHAIN_ESCALATION.threeShotBonusFactor
+          : 1.0;
     const rawPoints = Math.round(matched.basePoints * escalation * lengthFactor);
     const points = scaleBySteam(rawPoints, steamMultiplier);
 
