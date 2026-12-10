@@ -7,10 +7,8 @@ import { BALL } from '../core/math-and-constants.js';
 import { SCALE, toWorld } from './cabinet-and-gorge-scene.js';
 
 const MAX_BALLS = 4;
-const VISUAL_SCALE = 1.28; // drawn larger than the physics ball so it reads at thumbnail size
-const TRAIL = 22;
-const HALO_SCALE = 15; // halo diameter in ball radii: the ball is the brightest point in any frame
-const TRAIL_FLOOR = 0.5; // a moving ball always shows at least half its streak, even mid-climb
+const VISUAL_SCALE = 1.12; // drawn a touch larger than the physics ball so it reads at thumbnail size
+const TRAIL = 18;
 
 /** A small equirectangular dusk sky for reflections: gradient, sun glare and a dark ground. */
 function duskEnvironment(renderer) {
@@ -54,23 +52,18 @@ function shadowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-/**
- * A two-layer glow so a small steel ball still pops out of a full-table frame: a hot white-gold
- * core right around the ball, then a broad soft amber bloom that falls off to nothing.
- */
+/** A warm additive halo so a small steel ball still pops out of a full-table frame. */
 function haloSprite() {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 64;
   const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,240,1)');
-  grad.addColorStop(0.12, 'rgba(255,244,200,0.95)');
-  grad.addColorStop(0.22, 'rgba(255,196,90,0.75)');
-  grad.addColorStop(0.45, 'rgba(255,140,40,0.32)');
-  grad.addColorStop(0.7, 'rgba(230,100,30,0.1)');
+  const grad = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,236,180,1)');
+  grad.addColorStop(0.3, 'rgba(255,150,40,0.95)');
+  grad.addColorStop(0.55, 'rgba(230,90,20,0.55)');
   grad.addColorStop(1, 'rgba(200,60,10,0)');
   g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
+  g.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   // Normal blending: a saturated copper glow that still reads on the light playfield art.
@@ -104,7 +97,7 @@ export function createChromeBalls(root, renderer) {
     shadow.rotation.x = -Math.PI / 2;
     const trail = trailMesh();
     const halo = haloSprite();
-    halo.scale.setScalar(radius * HALO_SCALE);
+    halo.scale.setScalar(radius * 7);
     halo.renderOrder = 1;
     mesh.renderOrder = 2;
     root.add(mesh, shadow, trail, halo);
@@ -128,16 +121,13 @@ export function createChromeBalls(root, renderer) {
   function paintTrail(slot, speed) {
     const pos = slot.trail.geometry.attributes.position.array;
     const col = slot.trail.geometry.attributes.color.array;
-    const moving = speed > 20 ? TRAIL_FLOOR : 0;
-    const glow = Math.max(moving, Math.min(1, Math.max(0, (speed - 40) / 260)));
+    const glow = Math.min(1, Math.max(0, (speed - 40) / 260));
     for (let i = 0; i < TRAIL; i += 1) {
       const h = slot.history[Math.min(i, slot.history.length - 1)] ?? slot.mesh.position;
-      const t = i / TRAIL;
-      const w = radius * 1.5 * (1 - t);
+      const w = radius * 1.05 * (1 - i / TRAIL);
       pos.set([h.x - w, h.y, h.z, h.x + w, h.y, h.z], i * 6);
-      const a = glow * (1 - t) * (1 - t * 0.4);
-      // White-hot at the ball, cooling to copper amber along the streak.
-      col.set([1, 0.85 - t * 0.4, 0.55 - t * 0.45, a, 1, 0.85 - t * 0.4, 0.55 - t * 0.45, a], i * 8);
+      const a = glow * (1 - i / TRAIL);
+      col.set([1, 0.48, 0.12, a, 1, 0.48, 0.12, a], i * 8);
     }
     slot.trail.geometry.attributes.position.needsUpdate = true;
     slot.trail.geometry.attributes.color.needsUpdate = true;

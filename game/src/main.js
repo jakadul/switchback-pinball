@@ -4,7 +4,7 @@
 // This file boots the game. It imports the table in reading order (the layout, then the physics
 // that plays on it, the rules that score it, the toys, the 3D scene, the HUD, sound, input and
 // screens), steps the physics at a fixed 480 Hz under a 60 fps render loop, and routes input.
-// ?shot=cover|switchback|bridge-save|bonus|multiball|wizard|end&seed=N stages a real scene for a screenshot.
+// ?shot=cover|switchback|bridge-save|bonus|multiball|end&seed=N stages a real scene for a screenshot.
 import './table/switchback-table-layout.js';
 import './physics/fixed-step-collision-solver.js';
 import './physics/ball-with-real-weight.js';

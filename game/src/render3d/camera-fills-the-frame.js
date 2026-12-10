@@ -1,7 +1,6 @@
-// The camera. The play view stands low at the player's end and looks up the table at about 30
-// degrees, so the near end (flippers, slingshots, the Canyon Drain) spans most of a 16:10 frame
-// and the upper playfield recedes toward the backbox: the table's art fills the frame like a real
-// cabinet seen from the coin door, with the HUD kept to the upper corners. Named presets frame the screenshot moments:
+// The camera. The play view looks down the table from the player's end at about 55 degrees so
+// the whole cabinet fills the middle of a 16:10 frame at full height, with the mountains and dusk
+// sky filling the margins behind the side panels. Named presets frame the screenshot moments:
 // the turntable close-up, the drain bridge save, the multiball view and the end-of-run view.
 // The camera eases between presets so a mode change never jump-cuts during play.
 import * as THREE from 'three';
@@ -12,17 +11,14 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** Camera presets: eye position, look-at point and vertical field of view. */
 export const CAMERA_PRESETS = Object.freeze({
-  // The full cabinet from the coin door: backglass under the headline, the wide near end with the
-  // flippers and the Canyon Drain just above the rule strip, the playfield filling the frame.
-  cover: { eye: v(0, 5.6, 9.8), look: v(0, 0, -0.3), fov: 44 },
-  play: { eye: v(0, 5.6, 9.8), look: v(0, 0, -0.3), fov: 44 },
+  // The full cabinet: backglass under the headline, flippers and Canyon Drain above the rule strip.
+  // A high arcade broadcast angle: the cabinet stays a broad rectangle, flippers and drain in front.
+  cover: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.1), fov: 45.5 },
+  play: { eye: v(0, 10.5, 9.2), look: v(0, -1.0, 0.1), fov: 45.5 },
   // The whole lit table behind the bonus ticket.
   bonus: { eye: v(0, 11.5, 8.6), look: v(0, -0.6, -0.4), fov: 46 },
-  // A low three-quarter view from the right of the coin door, distinct from the straight cover:
-  // the whole table still fills the frame, every ball of the multiball in sight.
-  multiball: { eye: v(2.6, 6.2, 9.0), look: v(-0.4, 0, -0.6), fov: 44 },
-  // The wizard mode from the left of the coin door, mirroring the multiball view.
-  wizard: { eye: v(-2.4, 6.0, 9.2), look: v(0.4, 0, -0.6), fov: 44 },
+  // A pitched three-quarter action view over the crossing ramps, distinct from the straight cover.
+  multiball: { eye: v(3.8, 7.6, 9.4), look: v(-0.2, -0.6, 0.9), fov: 48 },
   // Locomotive, headlamp cone, the domes and a ramp-riding ball together.
   switchback: { eye: toWorld(TURNTABLE.x + 12, TURNTABLE.y - 30, 78), look: toWorld(TURNTABLE.x - 1, TURNTABLE.y - 2, 4), fov: 40 },
   'bridge-save': { eye: toWorld(DRAIN.bridge.x + 4, DRAIN.bridge.y - 26, 38), look: toWorld(DRAIN.bridge.x, DRAIN.bridge.y + 5.5, 0), fov: 44 },

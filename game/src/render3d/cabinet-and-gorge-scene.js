@@ -222,20 +222,13 @@ function drainPlaqueTexture() {
   });
 }
 
-/**
- * Dark lacquered cherry-walnut: a deep base with dark grain and a few warm highlight streaks, so
- * the cabinet frames the lit playfield instead of competing with it when the camera stands close.
- */
 function woodTexture() {
   return paintedTexture(256, 1024, (g, w, h) => {
-    g.fillStyle = '#4a1f12';
+    g.fillStyle = '#8a4e28';
     g.fillRect(0, 0, w, h);
     const rand = mulberry32(7);
     for (let i = 0; i < 90; i += 1) {
-      const light = rand() < 0.18;
-      g.strokeStyle = light
-        ? `rgba(${150 + rand() * 40},${70 + rand() * 30},36,${0.18 + rand() * 0.2})`
-        : `rgba(${24 + rand() * 20},${8 + rand() * 10},6,${0.3 + rand() * 0.35})`;
+      g.strokeStyle = `rgba(${60 + rand() * 40},${28 + rand() * 20},12,${0.25 + rand() * 0.3})`;
       g.lineWidth = 1 + rand() * 3;
       const x = rand() * w;
       g.beginPath();
@@ -247,7 +240,7 @@ function woodTexture() {
 }
 
 function buildCabinet(root) {
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.36, metalness: 0.08 });
+  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.55, metalness: 0.05 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8a548, metalness: 0.85, roughness: 0.28 });
   const len = TABLE.length * SCALE;
   const railH = 0.55;
@@ -256,10 +249,6 @@ function buildCabinet(root) {
     rail.position.set(side * (HALF_W * SCALE + 0.19), railH / 2 - 0.12, 0);
     rail.castShadow = rail.receiveShadow = true;
     root.add(rail);
-    // The polished brass side-rail cap along the top of each wood rail, as on a real cabinet.
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, len + 0.92), brass);
-    cap.position.set(side * (HALF_W * SCALE + 0.19), railH - 0.095, 0);
-    root.add(cap);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, len + 0.9), brass);
     trim.position.set(side * (HALF_W * SCALE + 0.36), railH - 0.1, 0);
     root.add(trim);

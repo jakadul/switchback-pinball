@@ -1,4 +1,4 @@
-// The screenshot stager behind ?shot=cover|switchback|bridge-save|bonus|multiball|wizard|end (&seed=N).
+// The screenshot stager behind ?shot=cover|switchback|bridge-save|bonus|multiball|end (&seed=N).
 // Each scene is reached by playing the real 480 Hz physics and the real rules forward, with a
 // scripted player (staged-shot-moves.js) aiming the ball at shots. Scores, steam, locks, routes,
 // combos, trophies, the bonus tally, every ball and every badge are what the game produced.
@@ -14,16 +14,8 @@ import {
 } from './staged-shot-moves.js';
 import { pointsDuring, popupsFor, watchScores } from './staged-shot-popups.js';
 
-export const SHOT_NAMES = Object.freeze(['cover', 'switchback', 'bridge-save', 'bonus', 'multiball', 'wizard', 'end']);
-// The cover's last shot: a cross-table flip from the left flipper tip toward the Stone Viaduct
-// mouth, caught once the ball is out in the open middle of the playfield.
-const COVER = Object.freeze({
-  minSteam: 5, minScore: 400_000, locks: 2, routes: 2, maxShots: 18,
-  flip: Object.freeze({ x: 22.5, y: 17, vx: 215, vy: 520 }),
-  catchY: 31,
-});
-/** How high up a ramp (cm) a scene holds a climbing ball. */
-const RAMP_CLIMB_Z = 4.5;
+export const SHOT_NAMES = Object.freeze(['cover', 'switchback', 'bridge-save', 'bonus', 'multiball', 'end']);
+const COVER = Object.freeze({ minSteam: 5, minScore: 400_000, locks: 2, routes: 2, climbZ: 4.5, maxShots: 18 });
 
 function newScene(seed) {
   const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
@@ -33,8 +25,7 @@ function newScene(seed) {
 /**
  * The cover: a match in full swing. Real ball control, two routes ridden, the Summit Spiral,
  * the Coal Bunker, the A-L-P-I-N-E standups and the domes hit, two cars locked, steam built by
- * following the headlamp, then the ball flipped off the left flipper across the open playfield
- * toward the Stone Viaduct, caught mid-flight with its streak behind it.
+ * following the headlamp, then the ball fired up the Stone Viaduct and held mid-climb.
  */
 function stageCover(seed) {
   const scene = newScene(seed);
@@ -56,9 +47,9 @@ function stageCover(seed) {
   popDome(rules, 'dome-east');
   const ball = primary(rules);
   if (ball) {
-    const f = COVER.flip;
-    placeBall(ball, f.x, f.y, f.vx, f.vy);
-    stepUntil(rules, () => ball.y > COVER.catchY, 1);
+    const e = SHOT_ENTRIES.viaduct;
+    placeBall(ball, e.x, e.y, e.vx, e.vy);
+    stepUntil(rules, () => ball.ramp !== null && !ball.ramp.passedApex && ball.z > COVER.climbZ, 2);
   }
   return scene;
 }
@@ -94,7 +85,7 @@ function playSwitchback(scene, seed) {
   act(() => rules.setFlipper('right', false));
   const viaduct = SHOT_ENTRIES.viaduct;
   placeBall(ball, viaduct.x, viaduct.y, viaduct.vx, viaduct.vy);
-  stepUntil(rules, () => ball.ramp !== null && ball.z > RAMP_CLIMB_Z, 2);
+  stepUntil(rules, () => ball.ramp !== null && ball.z > COVER.climbZ, 2);
 }
 
 /** The bridge save: build steam, send the ball down the middle, burn steam, catch the rebound mid-snap. */
@@ -173,10 +164,10 @@ function playMultiball(seed) {
   return scene;
 }
 
-/** The smallest distance between any two live balls (cm), or 0 with fewer than `need` in play. */
-function spreadOf(rules, need = 4) {
+/** The smallest distance between any two live balls (cm), or 0 with fewer than four in play. */
+function spreadOf(rules) {
   const balls = rules.physics.activeBalls().filter((b) => b.y > 18 && b.x < TABLE.playWidth);
-  if (balls.length < need) return 0;
+  if (balls.length < 4) return 0;
   let min = Infinity;
   for (let i = 0; i < balls.length; i += 1) {
     for (let j = i + 1; j < balls.length; j += 1) min = Math.min(min, Math.hypot(balls[i].x - balls[j].x, balls[i].y - balls[j].y));
@@ -192,52 +183,21 @@ function spreadOf(rules, need = 4) {
  * then played again and held at exactly that moment (within the next 2.5 s of real play).
  */
 function stageMultiball(seed) {
-  return holdMostSpread(playMultiball, seed, 4);
-}
-
-/**
- * Play a deterministic multi-ball scene once to find the tick (within the next 2.5 s of real play)
- * when its `need` balls are most spread out, then play it again and hold exactly there.
- */
-function holdMostSpread(play, seed, need) {
-  const probe = play(seed);
+  const probe = playMultiball(seed);
   let bestTick = 0;
-  let best = spreadOf(probe.rules, need);
+  let best = spreadOf(probe.rules);
   const window = ticksFor(2.5);
   for (let t = 1; t <= window; t += 1) {
     probe.flip();
-    const spread = spreadOf(probe.rules, need);
+    const spread = spreadOf(probe.rules);
     if (spread > best) {
       best = spread;
       bestTick = t;
     }
   }
-  const scene = play(seed);
+  const scene = playMultiball(seed);
   for (let t = 0; t < bestTick; t += 1) scene.flip();
   return scene;
-}
-
-const WIZARD_ROUTES = 3;
-
-/**
- * Wizard Mode 1 for real: three Alpine Routes ridden through real play qualify GLACIER MIDNIGHT
- * EXPRESS, a Coal Bunker shot launches it (three balls, Boiler Steam held at its floor), the first
- * Glacier Lamp is collected on the Timber Trestle, and a reactive flipper player keeps all three up.
- */
-function playWizard(seed) {
-  const scene = newScene(seed);
-  const { rules, act } = scene;
-  startPlaying(act, seed);
-  cradleAndCatch(act);
-  completeRoutes(rules, WIZARD_ROUTES, 60);
-  playShot(rules, 'coal-bunker', 1);
-  playShot(rules, 'trestle', 0.05);
-  scene.flip = createFlipperPlayer(act);
-  return scene;
-}
-
-function stageWizard(seed) {
-  return holdMostSpread(playWizard, seed, 3);
 }
 
 const END_MIN_SCORE = 2_600_000;
@@ -301,7 +261,6 @@ export function stageShot(name, seed = 1) {
   else if (shot === 'bridge-save') scene = asReplay(seed, playBridgeSave);
   else if (shot === 'bonus') scene = stageBonus(seed);
   else if (shot === 'multiball') scene = stageMultiball(seed);
-  else if (shot === 'wizard') scene = stageWizard(seed);
   else scene = stageEnd(seed);
   const { rules } = scene;
   rules.setPaused(true);
