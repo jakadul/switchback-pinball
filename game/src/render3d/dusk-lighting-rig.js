@@ -40,7 +40,7 @@ export function glowSprite(color, size) {
 export function createLightingRig(scene) {
   const hemi = new THREE.HemisphereLight(0xcde8ff, 0x9a8a62, 1.25);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffe3b0, 2.7);
+  const key = new THREE.DirectionalLight(0xffe3b0, 3.0);
   key.position.set(-9, 14, -6);
   key.target.position.set(0, 0, 0.5);
   key.castShadow = true;
@@ -52,7 +52,11 @@ export function createLightingRig(scene) {
   const fill = new THREE.DirectionalLight(0xd4e8ff, 1.0);
   fill.position.set(8, 6, 10);
   scene.add(fill);
-  const front = new THREE.PointLight(0xffe2b0, 9, 16, 1.6);
+  // Cool back rim light: edge-lights the hardware so the table pops forward off the gorge.
+  const rim = new THREE.DirectionalLight(0x8fc4ff, 1.5);
+  rim.position.set(2, 8, -13);
+  scene.add(rim);
+  const front = new THREE.PointLight(0xffe2b0, 11, 16, 1.6);
   front.position.set(0, 4.5, 6.5);
   scene.add(front);
 
@@ -82,12 +86,12 @@ export function createLightingRig(scene) {
       const domeState = physics?.bumpers?.domes ?? [];
       domes.forEach((l, i) => {
         const flash = domeState[i] ? domeState[i].flash : 0;
-        l.intensity = 2.5 + flash * 40;
+        l.intensity = 3.6 + flash * 44;
       });
       const mb = snap?.multiball?.active;
       strobe.intensity = mb ? 10 + 8 * Math.max(0, Math.sin(time * 12)) : 0;
       rails.forEach((l, i) => {
-        l.intensity = 6 + Math.sin(time * 1.3 + i * 2) * 1.2;
+        l.intensity = 7.6 + Math.sin(time * 1.3 + i * 2) * 1.2;
       });
       const s = snap?.tilt?.shake;
       shake.x = s ? s.x * 0.02 : 0;

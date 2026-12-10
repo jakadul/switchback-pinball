@@ -31,11 +31,11 @@ export function paintedTexture(w, h, paint) {
 function skyDome() {
   const tex = paintedTexture(64, 512, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0.0, '#2f74b8'); // bright alpine daylight zenith
-    grad.addColorStop(0.38, '#6fb0dd');
-    grad.addColorStop(0.68, '#c3e0ef');
-    grad.addColorStop(0.86, '#f6ead0'); // warm golden-hour haze at the ridgeline
-    grad.addColorStop(1.0, '#ffe7b6');
+    grad.addColorStop(0.0, '#0f4c92'); // deep saturated alpine zenith for dramatic contrast
+    grad.addColorStop(0.34, '#2f86c8');
+    grad.addColorStop(0.62, '#8fd2ea');
+    grad.addColorStop(0.82, '#ffd79a'); // vivid golden-hour band
+    grad.addColorStop(1.0, '#ffb15e'); // warm amber haze at the ridgeline
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   });
@@ -350,18 +350,18 @@ export function createStage(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xa9d3ec); // bright alpine daylight sky
+  scene.background = new THREE.Color(0x7cc0e4); // richer saturated daylight sky
   scene.fog = new THREE.Fog(0xcfe4ef, 55, 125);
   scene.add(skyDome());
   const rand = mulberry32(2026);
   scene.add(ridge(rand, { width: 150, base: -6, height: 26, peaks: 7, z: -60, color: 0xa6bcd6, snow: 0xffffff, snowLine: 0.6 }));
   scene.add(ridge(rand, { width: 120, base: -6, height: 18, peaks: 6, z: -40, color: 0x8197b8, snow: 0xffffff, snowLine: 0.55 }));
-  scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x4f7a6a, snow: 0xf6fbff, snowLine: 0.7 }));
-  scene.add(pines(rand, 70, 18, -8, 0x2f6a46));
+  scene.add(ridge(rand, { width: 90, base: -6, height: 10, peaks: 5, z: -24, color: 0x3c6f5a, snow: 0xf6fbff, snowLine: 0.7 }));
+  scene.add(pines(rand, 70, 18, -8, 0x1f5c3a));
   scene.add(gorgeValley(rand));
   scene.add(valleyLandmarks(rand));
   const root = new THREE.Group();
