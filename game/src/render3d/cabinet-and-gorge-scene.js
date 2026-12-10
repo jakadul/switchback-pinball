@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { TABLE, mulberry32 } from '../core/math-and-constants.js';
 import { PLUNGER } from '../table/switchback-table-layout.js';
+import { createRailwayDioramas } from './alpine-railway-dioramas.js';
 
 export const SCALE = 0.1;
 const HALF_W = TABLE.width / 2;
@@ -99,9 +100,9 @@ function gorgeValley(rand) {
   const group = new THREE.Group();
   const floorTex = paintedTexture(256, 256, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h / 2, w * 0.75);
-    grad.addColorStop(0, '#281c48'); // dark twilight slate-indigo canyon floor
-    grad.addColorStop(0.6, '#20173c');
-    grad.addColorStop(1, '#191330');
+    grad.addColorStop(0, '#4a3058'); // warm plum-amber dusk glow on the canyon floor
+    grad.addColorStop(0.55, '#33244c');
+    grad.addColorStop(1, '#221a3c');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 400; i += 1) {
@@ -388,97 +389,6 @@ function buildBackbox(root) {
   return cars;
 }
 
-/** Left slope: a curved timber viaduct with a little crimson express railcar and a station lantern. */
-function viaductDiorama(lampMaterial) {
-  const g = new THREE.Group();
-  const timber = new THREE.MeshLambertMaterial({ color: 0x7a4a2a, emissive: 0x1a0c06 });
-  const pts = [];
-  for (let i = 0; i <= 8; i += 1) {
-    const a = -0.9 + (i / 8) * 1.8;
-    pts.push(new THREE.Vector3(Math.sin(a) * 1.6, 0.9, Math.cos(a) * 1.6 - 1.6));
-  }
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const a = pts[i];
-    const b = pts[i + 1];
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, a.distanceTo(b) + 0.02), timber);
-    deck.position.copy(a).add(b).multiplyScalar(0.5);
-    deck.lookAt(b.x, deck.position.y, b.z);
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), timber);
-    leg.position.set(a.x, 0.45, a.z);
-    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.95, 0.03), timber);
-    brace.position.set(a.x, 0.45, a.z);
-    brace.rotation.z = 0.35;
-    g.add(deck, leg, brace);
-  }
-  const car = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.42), new THREE.MeshStandardMaterial({ color: 0xc8202a, emissive: 0x5a0a08, roughness: 0.4 }));
-  car.position.copy(pts[4]).setY(1.02);
-  car.lookAt(pts[5].x, 1.02, pts[5].z);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.43), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
-  stripe.position.copy(car.position).setY(1.04);
-  stripe.rotation.copy(car.rotation);
-  const lamp = new THREE.Sprite(lampMaterial);
-  lamp.position.set(pts[8].x + 0.2, 1.25, pts[8].z);
-  lamp.scale.setScalar(0.5);
-  g.add(car, stripe, lamp);
-  return g;
-}
-
-/** Right slope: a stone-and-timber signal cabin with warm windows and a green semaphore signal. */
-function signalCabinDiorama(lampMaterial) {
-  const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.45, 0.6), new THREE.MeshLambertMaterial({ color: 0x9a8a80, emissive: 0x1a1410 }));
-  base.position.y = 0.22;
-  const upper = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.4, 0.65), new THREE.MeshLambertMaterial({ color: 0x8a5230, emissive: 0x1a0c06 }));
-  upper.position.y = 0.65;
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.66, 0.4, 4), new THREE.MeshLambertMaterial({ color: 0x3a2a3a }));
-  roof.position.y = 1.05;
-  roof.rotation.y = Math.PI / 4;
-  const snow = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.18, 4), new THREE.MeshLambertMaterial({ color: 0xfff0f4, emissive: 0x3a2a40 }));
-  snow.position.y = 1.2;
-  snow.rotation.y = Math.PI / 4;
-  const windowMat = new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false });
-  for (const x of [-0.2, 0.2]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.18), windowMat);
-    w.position.set(x, 0.66, 0.33);
-    g.add(w);
-  }
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.4, 6), new THREE.MeshLambertMaterial({ color: 0x2a2030 }));
-  post.position.set(0.75, 0.7, 0.1);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.03), new THREE.MeshLambertMaterial({ color: 0xc8202a }));
-  arm.position.set(0.9, 1.3, 0.1);
-  arm.rotation.z = 0.5; // raised: line clear
-  const green = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0x39ff7a, toneMapped: false }));
-  green.position.set(0.75, 1.22, 0.14);
-  const glow = new THREE.Sprite(lampMaterial);
-  glow.position.set(0, 0.66, 0.4);
-  glow.scale.setScalar(0.7);
-  g.add(base, upper, roof, snow, post, arm, green, glow);
-  return g;
-}
-
-/** Both railway dioramas on the canyon slopes, softer than the lit playfield. */
-function railwayDioramas() {
-  const lampTex = paintedTexture(32, 32, (g) => {
-    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    grad.addColorStop(0, 'rgba(255,240,190,1)');
-    grad.addColorStop(0.35, 'rgba(255,184,74,0.75)');
-    grad.addColorStop(1, 'rgba(255,140,40,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 32, 32);
-  });
-  const lampMaterial = new THREE.SpriteMaterial({ map: lampTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const group = new THREE.Group();
-  const left = viaductDiorama(lampMaterial);
-  left.position.set(-5.0, -0.5, -0.4);
-  left.rotation.y = 0.5;
-  const right = signalCabinDiorama(lampMaterial);
-  right.position.set(4.6, -0.45, -0.9);
-  right.rotation.y = -0.6;
-  right.scale.setScalar(1.25);
-  group.add(left, right);
-  return group;
-}
-
 /** The renderer, scene, backdrop, cabinet and backbox, with per-frame update and resize. */
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -499,7 +409,7 @@ export function createStage(canvas) {
   scene.add(pines(rand, 70, 18, -8, 0x1f4d3a));
   scene.add(gorgeValley(rand));
   scene.add(valleyLandmarks(rand));
-  scene.add(railwayDioramas());
+  scene.add(createRailwayDioramas());
   const root = new THREE.Group();
   scene.add(root);
   const cabinet = buildCabinet(root);

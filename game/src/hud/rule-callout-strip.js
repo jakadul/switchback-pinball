@@ -4,6 +4,7 @@
 // the one rule and the table's scope, every count read from TABLE_SCOPE_COUNTS (derived from the
 // live table, mode and catalogue arrays).
 import { TABLE_SCOPE_COUNTS } from '../modes/match-snapshot-builder.js';
+import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
 import * as THREE from 'three';
 import { toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
@@ -16,6 +17,9 @@ const STRIP_CSS = `
   .headline-banner { left: 232px; right: 232px; top: 6px; transform: none; max-width: 580px; margin: 0 auto; padding: 5px 16px 6px; box-sizing: border-box; overflow: hidden; }
   .headline { font-size: clamp(18px, 2.3vw, 29px); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .headline-sub { font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+  .headline-banner.hero { padding: 2px 14px 3px; border-width: 2.5px; box-shadow: 0 0 18px rgba(255, 200, 90, 0.45), 0 4px 18px rgba(10, 4, 20, 0.5); }
+  .headline-banner.hero .headline { font-size: clamp(15px, 2.7vw, 28px); line-height: 1.05; text-shadow: 0 0 12px rgba(255, 200, 90, 0.75), 0 2px 0 #5a2e16; }
+  .headline-banner.hero .headline-sub { color: #fff4e0; font-weight: 800; font-size: clamp(9px, 1.15vw, 11.5px); margin-top: 1px; }
   .rule-strip { height: 54px; box-sizing: border-box; padding: 3px 8px 4px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; border-top: 3px solid #d8a548; background: linear-gradient(180deg, rgba(34, 24, 62, 0.96), rgba(18, 12, 36, 0.98)); }
   .rule-strip > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; line-height: 1.25; text-align: center; }
   .rule-strip .rule-text { font-size: clamp(9px, 1.2vw, 12.5px); color: var(--gold); }
@@ -84,7 +88,7 @@ export function createPlayfieldPopups(host) {
 /** The timetable bar's two scope lines, every figure from TABLE_SCOPE_COUNTS. */
 export function scopeLines(c = TABLE_SCOPE_COUNTS) {
   return [
-    `${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} NAMED SHOTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUP TARGETS · ${c.physicsHz} Hz PHYSICS`,
+    `${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} SHOTS · ${c.litInserts} LIT INSERTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUPS · ${c.physicsHz} Hz`,
     `${c.routes} ROUTES (${c.routeLines} LINES) · ${c.multiballs} MULTIBALLS · ${c.wizards} WIZARDS · ${c.combos} COMBOS · ${c.stationAwards} AWARDS · ${c.bonusMaxX}× BONUS · ${c.conductorRanks} RANKS · ${c.trophies} TROPHIES · ${c.drills} DRILLS · ${c.physicsHz} Hz REPLAY TAPE`,
   ];
 }
@@ -104,6 +108,19 @@ function recentCallout(snap, codes) {
  * The headline for this moment. `focus` (from the screenshot stager or a mode) picks which story
  * to tell when several are true; otherwise the most urgent live event wins.
  */
+/**
+ * The cover's hero callout, carried by the top banner so the playfield stays clear: the lit shot
+ * and its live payout, then the steam multiplier and the Roundhouse locks.
+ */
+export function coverHero(snap) {
+  const mult = snap.steam?.multiplier ?? 1;
+  const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
+  return {
+    headline: `${snap.headlamp?.litShotLabel ?? ''} +${formatScore(scaleBySteam(SCORE_VALUES.litShotBase, mult))}`,
+    sub: `FOLLOW THE HEADLAMP · ×${mult} STEAM · ROUNDHOUSE LOCK ${rh.lockedCars}/${rh.carsNeeded}`,
+  };
+}
+
 export function headlineFor(snap, focus = null) {
   if (!snap) return '';
   const mult = snap.steam?.multiplier ?? 1;
@@ -114,7 +131,7 @@ export function headlineFor(snap, focus = null) {
   if (focus === 'multiball') return multiball;
   if (focus === 'bridge-save') return bridge;
   if (focus === 'switchback') return switchback;
-  if (focus === 'cover') return follow;
+  if (focus === 'cover') return coverHero(snap).headline;
   if (snap.phase === 'game-over') return `FINAL SCORE ${formatScore(snap.score)}`;
   if (snap.phase === 'end-of-ball') return `BALL ${snap.ballNumber} BONUS TALLY`;
   if (snap.phase === 'attract') return 'PRESS ENTER TO RIDE THE SWITCHBACK';
@@ -149,7 +166,9 @@ export function createCalloutStrips(host) {
       banner.hidden = text === '';
       const c = snap?.callouts?.[0];
       const fresh = !focus && c && (snap.elapsed ?? 0) - (c.time ?? -99) <= RECENT_SECONDS && c.title !== text;
-      setText(sub, fresh ? `${c.title}${c.points ? ` +${formatScore(c.points)}` : ''}` : '');
+      const subText = focus === 'cover' && snap ? coverHero(snap).sub : fresh ? `${c.title}${c.points ? ` +${formatScore(c.points)}` : ''}` : '';
+      setText(sub, subText);
+      banner.classList.toggle('hero', focus === 'cover');
       const playing = Boolean(snap?.replay?.playbackActive);
       replay.hidden = !playing;
       if (playing) {

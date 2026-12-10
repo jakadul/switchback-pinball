@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { TABLE } from '../core/math-and-constants.js';
 import { DRAIN, ROUNDHOUSE, SHOTS, TOP_LANES } from '../table/switchback-table-layout.js';
 import { paintedTexture, toWorld } from '../render3d/cabinet-and-gorge-scene.js';
-import { glowSprite } from '../render3d/dusk-lighting-rig.js';
+import { glowSprite, glowTexture } from '../render3d/dusk-lighting-rig.js';
 import { MEDALLION, MULTIPLIER_ARC } from '../render3d/topo-map-playfield-art.js';
+import { PLAYFIELD_INSERTS } from './playfield-insert-catalog.js';
 
 const GREEN = new THREE.Color(0x39ff7a);
 const RED = new THREE.Color(0xff3b30);
@@ -156,6 +157,53 @@ function signalMast(shot, root) {
   };
 }
 
+const BEAD_OFF = new THREE.Color(0x2a2030);
+
+/**
+ * One LED bead per entry in the playfield insert registry: a small lamp disc plus an additive
+ * halo, each drawn as a single InstancedMesh (two draw calls for every lamp). Each frame the
+ * bead takes its registry colour when the insert's own isLit(snap) says so, dark glass otherwise.
+ */
+function ledBeads(root) {
+  const count = PLAYFIELD_INSERTS.length;
+  const beadGeo = new THREE.CircleGeometry(0.05, 12);
+  beadGeo.rotateX(-Math.PI / 2);
+  const haloGeo = new THREE.CircleGeometry(0.16, 16);
+  haloGeo.rotateX(-Math.PI / 2);
+  const beads = new THREE.InstancedMesh(beadGeo, new THREE.MeshBasicMaterial({ toneMapped: false }), count);
+  const halos = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), count);
+  const m = new THREE.Matrix4();
+  const colors = PLAYFIELD_INSERTS.map((ins) => new THREE.Color(ins.color));
+  PLAYFIELD_INSERTS.forEach((ins, i) => {
+    const p = toWorld(ins.x, ins.y, 0.16);
+    m.makeTranslation(p.x, p.y, p.z);
+    beads.setMatrixAt(i, m);
+    m.makeTranslation(p.x, p.y + 0.01, p.z);
+    halos.setMatrixAt(i, m);
+    beads.setColorAt(i, BEAD_OFF);
+    halos.setColorAt(i, BEAD_OFF);
+  });
+  root.add(beads, halos);
+  const black = new THREE.Color(0x000000);
+  return {
+    update(snap) {
+      if (!snap) return;
+      PLAYFIELD_INSERTS.forEach((ins, i) => {
+        let lit = false;
+        try {
+          lit = Boolean(ins.isLit(snap));
+        } catch {
+          lit = false; // an insert whose state is not in this snapshot stays dark
+        }
+        beads.setColorAt(i, lit ? colors[i] : BEAD_OFF);
+        halos.setColorAt(i, lit ? colors[i] : black);
+      });
+      beads.instanceColor.needsUpdate = true;
+      halos.instanceColor.needsUpdate = true;
+    },
+  };
+}
+
 /** All signal lamps and inserts, added to `root`. */
 export function createSignalInserts(root) {
   const masts = SHOTS.map((s) => signalMast(s, root));
@@ -165,11 +213,13 @@ export function createSignalInserts(root) {
   const ballSave = insert(TABLE.centerX, DRAIN.bridge.y + 3.2, 0.14, root);
   const locks = [0, 1, 2].map((i) => insert(ROUNDHOUSE.scoop.x - 1.9 + i * 1.9, ROUNDHOUSE.scoop.y - 3.4, 0.09, root));
   const compass = compassInserts(root);
+  const leds = ledBeads(root);
 
   return {
     update(snap, physics, time) {
       const blink = Math.sin(time * 10) > 0;
       compass.update(snap, blink);
+      leds.update(snap);
       const mb = Boolean(snap?.multiball?.allSignalsGreen);
       const signals = snap?.headlamp?.signals ?? {};
       for (const m of masts) m.set(Boolean(signals[m.id]?.lit), mb && blink);

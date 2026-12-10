@@ -172,4 +172,44 @@ export function lockCar(rules) {
   return playShot(rules, 'roundhouse');
 }
 
+/** A real flipper tap: press, hold `holdSec`, release (two recorded inputs). */
+export function flipTap(act, side, holdSec = 0.09) {
+  const { rules } = act;
+  act(() => rules.setFlipper(side, true));
+  stepFor(rules, holdSec);
+  act(() => rules.setFlipper(side, false));
+  stepFor(rules, 0.06);
+}
+
+/** Top-lane change: alternate flipper taps while the ball is up top, shifting the lit lanes. */
+export function laneShift(act, taps = 4) {
+  for (let i = 0; i < taps; i += 1) flipTap(act, i % 2 === 0 ? 'left' : 'right', 0.05);
+}
+
+/**
+ * A reactive flipper player: each tick, raise a flipper while any live ball is dropping toward it
+ * and lower it otherwise. Real button presses and real physics; used to keep multiball balls up.
+ */
+export function createFlipperPlayer(act) {
+  const { rules } = act;
+  const held = { left: false, right: false };
+  return function tick() {
+    const want = { left: false, right: false };
+    for (const f of rules.physics.flippers.flippers) {
+      if (f.id === 'express') continue;
+      for (const b of rules.physics.activeBalls()) {
+        if (b.ramp || b.vy > 0) continue;
+        if (Math.hypot(b.x - f.tipX, b.y - f.tipY) < 5.5 || Math.hypot(b.x - (f.x + f.tipX) / 2, b.y - (f.y + f.tipY) / 2) < 4.5) want[f.key] = true;
+      }
+    }
+    for (const side of ['left', 'right']) {
+      if (want[side] !== held[side]) {
+        held[side] = want[side];
+        act(() => rules.setFlipper(side, want[side]));
+      }
+    }
+    rules.stepFixed();
+  };
+}
+
 export const DROP_TARGET_COUNT = DROP_BANKS.steam.length + DROP_BANKS.rail.length;

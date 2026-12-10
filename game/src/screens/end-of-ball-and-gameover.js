@@ -20,6 +20,20 @@ const TICKET_CSS = `
   .stamp-pips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: 1px; }
   .stamp-pip { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
   .stamp-pip.on { background: var(--green); box-shadow: 0 0 5px var(--green); }
+  .report-card.final { width: min(480px, 84vw); padding: 12px 20px 12px; border: 3px double #d8a548; }
+  .final .screen-title { font-size: 26px; margin: 0 0 4px; }
+  .final-score { padding: 4px 10px 6px; border-radius: 12px; background: linear-gradient(180deg, #a01c1c, #6a1010); border: 2.5px solid #ffd27a; font-size: 42px; font-weight: 900; line-height: 1.05; color: #ffe08a; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(255, 200, 90, 0.75), 0 2px 0 #3a0a08; }
+  .final-pill { display: inline-block; margin: 6px 0 8px; padding: 3px 14px; border-radius: 999px; background: #0f4a2a; border: 1.5px solid #39ff7a; color: #b9ffd2; font-size: 15px; font-weight: 900; letter-spacing: 0.02em; }
+  .final-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; text-align: left; }
+  .final-grid .report-line { font-size: 13px; padding: 1px 0; }
+  .trophy-strip { margin: 8px 0 2px; }
+  .trophy-strip-title { font-size: 11.5px; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 3px; }
+  .trophy-dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; padding: 5px 6px; border: 1.5px solid #d8a548; border-radius: 8px; background: rgba(255, 210, 122, 0.06); }
+  .trophy-dot { aspect-ratio: 1; border-radius: 50%; background: rgba(216, 165, 72, 0.25); }
+  .trophy-dot.on { background: #39ff7a; box-shadow: 0 0 5px #39ff7a; }
+  .final .board-title { margin-top: 6px; }
+  .final .board-row { font-size: 13.5px; padding: 1px 4px; border-radius: 5px; }
+  .final .board-row.mine { background: rgba(57, 255, 122, 0.16); color: #7dffb0; font-weight: 900; box-shadow: inset 0 0 0 1.5px #39ff7a; }
 `;
 
 /** A stamp: bold label, value, optional pip row (completed of total). */
@@ -79,32 +93,43 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
     return [total, ...rows, stampStrip(snap)];
   }
 
+  /** One stamp per real trophy in the catalogue, lit for each one unlocked. */
+  function trophyStrip(snap) {
+    const total = snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies;
+    const unlocked = snap.trophies?.unlockedCount ?? 0;
+    return el('div', 'trophy-strip', [
+      el('div', 'trophy-strip-title', `ALPINE TROPHY STAMPS · ${unlocked}/${total}`),
+      el('div', 'trophy-dots', Array.from({ length: total }, (_, i) => el('span', `trophy-dot${i < unlocked ? ' on' : ''}`))),
+    ]);
+  }
+
   function renderReport(snap) {
     const r = snap.lastMatchResult ?? {};
     const entry = r.entry ?? r;
-    const rows = [
-      line('FINAL SCORE', formatScore(snap.score), 'total'),
-      line('CONDUCTOR GRADE', entry.grade ?? '—', 'em'),
-      line('ALPINE ROUTES', `${snap.routes?.completedCount ?? 0}/${snap.routes?.totalRoutes ?? 0}`),
+    const rank = snap.conductorRank?.current;
+    const placement = r.placement ? `#${r.placement} TOP 5` : 'OUTSIDE TOP 5';
+    const pill = `GRADE ${entry.grade ?? '—'} · ${placement} · ${snap.trophies?.unlockedCount ?? 0}/${snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies} TROPHIES`;
+    const grid = el('div', 'final-grid', [
+      line('ROUTES', `${snap.routes?.completedCount ?? 0}/${snap.routes?.totalRoutes ?? 0}`),
       line('PEAK STEAM', `×${snap.steam?.peakMultiplier ?? 1}`),
       line('BRIDGE SAVES', String(snap.bridge?.savesTotal ?? 0)),
       line('SKILL SAVES', String(snap.control?.totalSkills ?? 0)),
-      line('CONDUCTOR RANK', snap.conductorRank?.current ? `${snap.conductorRank.current.tier}/${snap.conductorRank.totalRanks} · ${snap.conductorRank.current.title}` : '—'),
       line('NAMED COMBOS', `${snap.combos?.discoveredCount ?? 0}/${snap.combos?.totalCatalog ?? TABLE_SCOPE_COUNTS.combos}`),
-      line('TROPHIES', `${snap.trophies?.unlockedCount ?? 0}/${snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies}`),
-    ];
+      line('RANK', rank ? `${rank.tier}/${snap.conductorRank.totalRanks}` : '—'),
+    ]);
     const entries = (snap.leaderboard?.entries ?? []).slice(0, 5);
     const board = el('div', 'leaderboard', entries.map((e, i) => {
       const mine = Boolean(e.isPlayer) && e.score === snap.score;
-      const displayName = mine && e.initials ? `${e.initials} · ${e.title ?? ''}` : (e.title ?? e.initials ?? '');
+      const displayName = mine ? `YOU · ${e.initials && e.initials !== 'YOU' ? `${e.initials} · ` : ''}${e.title ?? ''}` : (e.title ?? e.initials ?? '');
       return el('div', `board-row${mine ? ' mine' : ''}`, [
         el('span', 'board-rank', String(e.rank ?? i + 1)),
         el('span', 'board-name', displayName),
         el('span', 'board-score', formatScore(e.score)),
       ]);
     }));
-    return [...rows, el('div', 'board-title', 'CONDUCTOR TOP 5'), board];
+    return [el('div', 'final-score', formatScore(snap.score)), el('div', 'final-pill', pill), grid, trophyStrip(snap), el('div', 'board-title', 'CONDUCTOR TOP 5'), board];
   }
+
 
   return {
     get visible() {
@@ -137,6 +162,7 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
       lastKey = key;
       setText(title, over ? 'END OF THE LINE' : `BALL ${snap.ballNumber} COMPLETE — ROUTE BONUS TALLY`);
       card.classList.toggle('ticket', !over);
+      card.classList.toggle('final', over);
       body.replaceChildren(...(over ? renderReport(snap) : renderBonus(snap)));
     },
     handleKey(code) {

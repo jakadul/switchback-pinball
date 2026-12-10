@@ -9,7 +9,7 @@ import { createGameRules } from '../modes/match-state-machine.js';
 import { placeBall } from '../physics/ball-with-real-weight.js';
 import { TABLE } from '../core/math-and-constants.js';
 import {
-  SHOT_ENTRIES, clearRailBank, clearSteamBank, completeRoutes, cradleAndCatch, createActor, keepAlive,
+  SHOT_ENTRIES, clearRailBank, clearSteamBank, completeRoutes, cradleAndCatch, createActor, createFlipperPlayer, flipTap, keepAlive, laneShift, ticksFor,
   lightAlpine, lockCar, playShot, popDome, primary, sawEvent, startPlaying, stepFor, stepUntil,
 } from './staged-shot-moves.js';
 import { pointsDuring, popupsFor, watchScores } from './staged-shot-popups.js';
@@ -54,18 +54,32 @@ function stageCover(seed) {
   return scene;
 }
 
-/** The switchback: make the Timber Trestle (the turntable swings), then climb the Stone Viaduct mid-swing. */
+/** The rally chain, then the switchback itself: trestle made, then the viaduct climbed mid-swing. */
+const RALLY_CHAIN = ['tunnel', 'trestle', 'viaduct', 'summitSpiral', 'gorge', 'coal-bunker', 'trestle'];
+
+/**
+ * A real ~14 s rally, every control input recorded: plunge, top-lane shifts, a cradle and live
+ * catch, a nudge, and the Trestle -> Viaduct -> Summit Spiral -> Coal Bunker -> Trestle chain with
+ * a flipper flip feeding each shot; it ends as the turntable swings and the ball climbs the viaduct.
+ */
 function playSwitchback(scene, seed) {
   const { rules, act } = scene;
   startPlaying(act, seed);
+  laneShift(act, 10);
+  cradleAndCatch(act);
+  act(() => rules.nudge(0.6, 0.4));
+  stepFor(rules, 0.5);
+  scene.scores.shotPoints = pointsDuring(scene.scores, () => {
+    RALLY_CHAIN.forEach((shot, i) => {
+      const last = i === RALLY_CHAIN.length - 1;
+      flipTap(act, i % 2 === 0 ? 'left' : 'right');
+      playShot(rules, shot, last ? 0 : shot === 'coal-bunker' ? 1 : 0.6);
+      if (i === 2 || i === 4) laneShift(act, 4);
+    });
+  });
   const ball = primary(rules);
   if (!ball) return;
-  const trestle = SHOT_ENTRIES.trestle;
-  scene.scores.shotPoints = pointsDuring(scene.scores, () => {
-    placeBall(ball, trestle.x, trestle.y, trestle.vx, trestle.vy);
-    stepUntil(rules, trestle.until, 3);
-  });
-  // The player taps the right flipper as the trestle feeds the right inlane: a real recorded input.
+  // The return flip off the trestle: the turntable is still swinging toward the viaduct.
   act(() => rules.setFlipper('right', true));
   stepFor(rules, 0.02);
   act(() => rules.setFlipper('right', false));
@@ -134,7 +148,7 @@ function stageBonus(seed) {
  * Four-ball multiball for real: clear the S-T-E-A-M, R-A-I-L and A-L-P-I-N-E banks to launch
  * Switchyard Crossing 4-Ball, keep all four balls alive, then collect a ramp jackpot.
  */
-function stageMultiball(seed) {
+function playMultiball(seed) {
   const scene = newScene(seed);
   const { rules, act } = scene;
   startPlaying(act, seed);
@@ -146,6 +160,43 @@ function stageMultiball(seed) {
     if (scene.scores.jackpot) break;
     playShot(rules, ramp, 0.05);
   }
+  scene.flip = createFlipperPlayer(act);
+  return scene;
+}
+
+/** The smallest distance between any two live balls (cm), or 0 with fewer than four in play. */
+function spreadOf(rules) {
+  const balls = rules.physics.activeBalls().filter((b) => b.y > 18 && b.x < TABLE.playWidth);
+  if (balls.length < 4) return 0;
+  let min = Infinity;
+  for (let i = 0; i < balls.length; i += 1) {
+    for (let j = i + 1; j < balls.length; j += 1) min = Math.min(min, Math.hypot(balls[i].x - balls[j].x, balls[i].y - balls[j].y));
+  }
+  return min;
+}
+
+/**
+ * Four-ball multiball for real: clear the S-T-E-A-M, R-A-I-L and A-L-P-I-N-E banks to launch
+ * Switchyard Crossing 4-Ball, then collect a ramp jackpot while a reactive flipper player keeps the
+ * balls up the table. The scene is deterministic, so it is
+ * played once to find the moment when all four balls are most spread out,
+ * then played again and held at exactly that moment (within the next 2.5 s of real play).
+ */
+function stageMultiball(seed) {
+  const probe = playMultiball(seed);
+  let bestTick = 0;
+  let best = spreadOf(probe.rules);
+  const window = ticksFor(2.5);
+  for (let t = 1; t <= window; t += 1) {
+    probe.flip();
+    const spread = spreadOf(probe.rules);
+    if (spread > best) {
+      best = spread;
+      bestTick = t;
+    }
+  }
+  const scene = playMultiball(seed);
+  for (let t = 0; t < bestTick; t += 1) scene.flip();
   return scene;
 }
 
@@ -163,6 +214,8 @@ function stageEnd(seed) {
   const { act } = scene;
   startPlaying(act, seed, 1);
   cradleAndCatch(act);
+  lightAlpine(rules);
+  lockCar(rules);
   completeRoutes(rules, 2);
   playShot(rules, 'summitSpiral');
   playShot(rules, 'coal-bunker', 1);

@@ -50,22 +50,23 @@ export function popupsFor(shot, rules, scores) {
   const ball = s.balls[0];
   const out = [];
   if (shot === 'cover') {
-    const litId = s.headlamp.litShotId;
-    out.push({
-      tone: 'hero',
-      text: `${shotLabel(litId)} +${fmt(scaleBySteam(SCORE_VALUES.litShotBase, mult))}`,
-      sub: `FOLLOW THE HEADLAMP · ×${mult} STEAM`,
-      screen: { x: 0.5, y: 0.655 },
-    });
+    // The cover's hero line rides in the top banner; on the table only compact pills, set beside
+    // their hardware: the last Steam Dome that paid, and the ramp the ball is climbing right now.
     const dome = POP_BUMPERS.find((d) => d.id === scores.lastDome);
     if (dome && scores.lastDomePoints) out.push({ text: `+${fmt(scores.lastDomePoints)}`, tone: 'gold', size: 'sm', x: dome.x, y: dome.y + 3, z: 12 });
+    const rampId = ball?.ramp?.id;
+    if (rampId) {
+      const base = s.headlamp.litShotId === rampId ? SCORE_VALUES.litShotBase : rampId === 'summitSpiral' ? SCORE_VALUES.summitSpiralRamp : SCORE_VALUES.unlitRamp;
+      const outward = ball.x > TABLE.centerX ? 1 : -1;
+      out.push({ text: `${shotLabel(rampId).split(' ').pop()} +${fmt(scaleBySteam(base, mult))}`, tone: 'green', size: 'sm', x: ball.x + outward * 4.5, y: ball.y - 7, z: 4 });
+    }
   } else if (shot === 'switchback' && scores.shotPoints) {
     out.push({ tone: 'hero', text: `SWITCHBACK! +${fmt(scores.shotPoints)}`, sub: `TURNTABLE → ${shotLabel(s.headlamp.litShotId)} LIT · ×${mult}`, screen: { x: 0.5, y: 0.66 } });
   } else if (shot === 'bridge-save') {
     const saved = (s.callouts ?? []).find((c) => c.code === 'bridge-save');
     out.push({ tone: 'hero', text: 'BALL SAVED!', sub: saved?.points ? `BRASS BRIDGE · +${fmt(saved.points)}` : 'BRASS BRIDGE', screen: { x: 0.5, y: 0.2 } });
   } else if (shot === 'multiball' && scores.jackpot) {
-    out.push({ tone: 'jackpot', text: `${s.activeBallCount}-BALL MULTIBALL`, sub: `JACKPOT +${fmt(scores.jackpot)}`, screen: { x: 0.5, y: 0.28 } });
+    out.push({ tone: 'jackpot', text: `${s.activeBallCount}-BALL MULTIBALL`, sub: `JACKPOT +${fmt(scores.jackpot)}`, screen: { x: 0.5, y: 0.165 } });
   }
   return out;
 }
