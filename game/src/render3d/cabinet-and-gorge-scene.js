@@ -4,10 +4,6 @@
 // backbox at the rear with its SWITCHBACK backglass and three bays for locked cars.
 // Table centimetres map to world units by toWorld(): flippers toward +z (the player), arch to -z.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TABLE, mulberry32 } from '../core/math-and-constants.js';
 import { PLUNGER } from '../table/switchback-table-layout.js';
 
@@ -374,27 +370,12 @@ export function createStage(canvas) {
   const bays = buildBackbox(root);
   const plungerAt = new THREE.Vector3();
 
-  // Post-processing: a selective bloom that makes only the bright lit points (LED inserts, signal
-  // lamps, steam domes, specular highlights) glow like neon, while the lit playfield body stays
-  // readable. Built lazily once the shot camera is known.
-  let composer = null;
-  let renderPass = null;
-  const buildComposer = (camera) => {
-    const s = renderer.getSize(new THREE.Vector2());
-    composer = new EffectComposer(renderer);
-    renderPass = new RenderPass(scene, camera);
-    composer.addPass(renderPass);
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(s.x, s.y), 0.42, 0.42, 0.86)); // strength, radius, threshold
-    composer.addPass(new OutputPass());
-  };
-
   return {
     renderer,
     scene,
     root,
     resize(w, h) {
       renderer.setSize(w, h, false);
-      if (composer) composer.setSize(w, h);
     },
     update(snap, physics) {
       const pull = physics?.plunger?.state?.pull ?? 0;
@@ -408,9 +389,7 @@ export function createStage(canvas) {
       });
     },
     render(camera) {
-      if (!composer) buildComposer(camera);
-      else renderPass.camera = camera;
-      composer.render();
+      renderer.render(scene, camera);
     },
   };
 }
