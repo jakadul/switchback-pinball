@@ -1,12 +1,12 @@
 // The dispatch board (right column): what to shoot next and what it pays, from live state only.
-//   HAUL OR DELIVER: the train in tow as numbered car pips, then the decision in numbers: deliver it
-//   at the Roundhouse now, couple one more car on the next ramp, or lose the load to a runaway;
 //   FOLLOW THE HEADLAMP: 1. the lit shot and its payout, 2. the S-T-E-A-M bank or the lit lock,
 //   3. the Roundhouse locks toward multiball;
 //   ALPINE ROUTES: the six route lines as pips, legs ridden and the wizard modes they lead to;
-//   then the S-T-E-A-M, R-A-I-L, A-L-P-I-N-E and S-U-M-M-I-T letter pips.
+//   HOW SWITCHBACK PAYS: a fare table computed from scoring-values.js at the live steam multiplier
+//   (the same bases the physics-event router pays), then the S-T-E-A-M, R-A-I-L, A-L-P-I-N-E and
+//   S-U-M-M-I-T letter pips.
+import { POP_BUMPERS } from '../table/switchback-table-layout.js';
 import { SCORE_VALUES, scaleBySteam } from '../rules/scoring-values.js';
-import { FREIGHT } from '../rules/freight-consist-haul-or-deliver.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
 
 const SHOT_CSS = `
@@ -26,16 +26,8 @@ const SHOT_CSS = `
   .hud-shot .route-pip.done { background: var(--green); box-shadow: 0 0 6px var(--green); }
   .hud-shot .route-pip.active { background: var(--gold); }
   .hud-shot .route-now { font-size: 10.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; }
-  .hud-shot .train { margin: 0 0 4px; padding: 5px 6px 6px; border-radius: 8px; background: rgba(255, 210, 122, 0.14); border: 1px solid rgba(255, 210, 122, 0.45); }
-  .hud-shot .train-title { white-space: nowrap; font-size: 12px; font-weight: 900; color: var(--gold); letter-spacing: 0.05em; }
-  .hud-shot .cars { display: flex; gap: 3px; margin: 4px 0 4px; }
-  .hud-shot .car { flex: 1; height: 17px; border-radius: 3px; font-size: 11px; font-weight: 900; line-height: 17px; text-align: center; color: rgba(255, 255, 255, 0.35); border: 1px dashed rgba(255, 255, 255, 0.3); }
-  .hud-shot .car.on { color: #fff6e0; border: 1px solid #ffd27a; }
-  .hud-shot .choice { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: 10.5px; line-height: 1.38; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .hud-shot .choice .v { text-align: right; font-weight: 900; }
-  .hud-shot .choice .go { color: var(--green); }
-  .hud-shot .choice .up { color: var(--gold); }
-  .hud-shot .choice .lose { color: #ff7a6a; }
+  .hud-shot .fare { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; font-size: 10.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .hud-shot .fare .v { color: var(--gold); text-align: right; }
   .hud-shot .pip-line { margin-top: 2px; }
   .hud-shot .pip-title { width: 46px; font-size: 10px; }
   .hud-shot .pip { width: 15px; height: 15px; font-size: 9.5px; }
@@ -73,38 +65,15 @@ function bankCue(snap, mult) {
   return ['STEAM BANK', `${left} LEFT → LIGHT LOCK`];
 }
 
-/** The haul-or-deliver card: car pips plus the three outcomes, each in live numbers. */
-function createTrainCard() {
-  const title = el('div', 'train-title', '');
-  const cars = Array.from({ length: FREIGHT.maxCars }, (_, i) => el('span', 'car', String(i + 1)));
-  const rows = ['go', 'up', 'lose'].map((tone) => ({ label: el('span', tone, ''), value: el('span', `v ${tone}`, '') }));
-  const node = el('div', 'train', [title, el('div', 'cars', cars), el('div', 'choice', rows.flatMap((r) => [r.label, r.value]))]);
-  let key = '';
-  return {
-    node,
-    update(fr, mult) {
-      const next = fr.cars < fr.maxCars ? fr.cars + 1 : 0;
-      const k = `${fr.cars}|${mult}`;
-      if (k === key) return;
-      key = k;
-      setText(title, `HAUL OR DELIVER · ${fr.cars}/${fr.maxCars}`);
-      cars.forEach((c, i) => {
-        const on = i < fr.cars;
-        c.classList.toggle('on', on);
-        c.style.background = on ? FREIGHT.livery[i % FREIGHT.livery.length] : 'transparent';
-      });
-      const lines = [
-        ['DELIVER NOW', fr.cars ? `+${formatScore(fr.cargo * mult)}` : '—'],
-        [next ? `COUPLE CAR ${next}` : 'TRAIN FULL', next ? `+${formatScore(fr.nextCarCargo * mult)}` : '—'],
-        ['RUNAWAY LOSES', fr.cars ? formatScore(fr.cargo * mult) : '—'],
-      ];
-      rows.forEach((r, i) => {
-        setText(r.label, lines[i][0]);
-        setText(r.value, lines[i][1]);
-      });
-    },
-  };
-}
+/** The fare table rows: [label, base value], paid at the live steam multiplier. */
+const FARES = [
+  ['LIT SHOT (HEADLAMP)', SCORE_VALUES.litShotBase],
+  ['TRESTLE / VIADUCT', SCORE_VALUES.unlitRamp],
+  ['SUMMIT SPIRAL', SCORE_VALUES.summitSpiralRamp],
+  ['ROUNDHOUSE LOCK', SCORE_VALUES.roundhouseLock],
+  ['COAL BUNKER', SCORE_VALUES.coalBunkerSaucer],
+  [`${POP_BUMPERS.length} STEAM DOMES (EACH)`, SCORE_VALUES.bumperHit],
+];
 
 /** The dispatch board, appended to `host`. */
 export function createShotPanel(host) {
@@ -116,13 +85,14 @@ export function createShotPanel(host) {
   const routesTitle = el('div', 'section-title', '');
   const routePips = el('div', 'route-pips');
   const routeNow = el('div', 'route-now', '');
-  const train = createTrainCard();
+  const fareTitle = el('div', 'section-title', '');
+  const fareValues = FARES.map(() => el('span', 'v', ''));
+  const fare = el('div', 'fare', FARES.flatMap(([label], i) => [el('span', '', label), fareValues[i]]));
   const steam = pipRow('STEAM');
   const rail = pipRow('RAIL');
   const alpine = pipRow('ALPINE');
   const summit = pipRow('SUMMIT');
   const panel = el('section', 'hud-panel hud-shot', [
-    train.node,
     el('div', 'hud-kicker', 'FOLLOW THE HEADLAMP'),
     el('div', 'dispatch', [
       el('span', 'd-num', '1'), el('div', '', [lit, pay]),
@@ -130,14 +100,16 @@ export function createShotPanel(host) {
       el('span', 'd-num', '3'), cue3,
     ]),
     el('div', 'section', [routesTitle, routePips, routeNow]),
+    el('div', 'section', [fareTitle, fare]),
     steam.row,
     rail.row,
     alpine.row,
     summit.row,
   ]);
-  panel.setAttribute('aria-label', 'The train in tow, next shots, routes and target banks');
+  panel.setAttribute('aria-label', 'Next shots, routes, fares and target banks');
   host.append(panel);
   let pipCount = -1;
+  let fareMult = -1;
 
   function updateRoutes(snap) {
     const routes = snap.routes ?? { completedCount: 0, totalRoutes: 0, manifest: [] };
@@ -159,6 +131,13 @@ export function createShotPanel(host) {
     setText(routeNow, r ? `${r.name} · LEG ${r.stepIndex + 1}/${r.totalSteps}` : nextRoute ? `NEXT: ${nextRoute.name}` : 'ALL ROUTES RUN');
   }
 
+  function updateFares(mult) {
+    if (mult === fareMult) return;
+    fareMult = mult;
+    setText(fareTitle, `HOW SWITCHBACK PAYS · ×${mult} STEAM`);
+    FARES.forEach(([, base], i) => setText(fareValues[i], formatScore(scaleBySteam(base, mult))));
+  }
+
   return {
     panel,
     update(snap) {
@@ -170,7 +149,7 @@ export function createShotPanel(host) {
       const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
       setCue(cue3, `LOCKS ${rh.lockedCars}/${rh.carsNeeded}`, snap.multiball?.active ? (snap.multiball.activeModeName ?? 'MULTIBALL!') : `→ ${rh.carsNeeded}-BALL EXPRESS`);
       updateRoutes(snap);
-      if (snap.freight) train.update(snap.freight, mult);
+      updateFares(mult);
       const bankItems = (bank) => (bank?.targets ?? []).map((t) => ({ letter: t.letter, on: t.down }));
       syncPips(steam, bankItems(snap.dropBanks?.steam));
       syncPips(rail, bankItems(snap.dropBanks?.rail));

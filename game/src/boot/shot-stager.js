@@ -15,13 +15,7 @@ import {
 import { pointsDuring, popupsFor, watchScores } from './staged-shot-popups.js';
 
 export const SHOT_NAMES = Object.freeze(['cover', 'switchback', 'bridge-save', 'bonus', 'multiball', 'end']);
-const COVER = Object.freeze({
-  minSteam: 5, minScore: 400_000, locks: 2, routes: 2, climbZ: 4.5, maxShots: 18,
-  cars: 6, // freight cars in tow on the cover
-  // A full-strength left-flipper shot up the middle toward the Roundhouse, caught at y = catchY.
-  haul: Object.freeze({ x: 18, y: 13, vx: 120, vy: 480 }),
-  catchY: 50,
-});
+const COVER = Object.freeze({ minSteam: 5, minScore: 400_000, locks: 2, routes: 2, climbZ: 4.5, maxShots: 18 });
 
 function newScene(seed) {
   const rules = createGameRules(null, { seed, ballsPerMatch: 3 });
@@ -50,17 +44,12 @@ function stageCover(seed) {
     const lit = s.headlamp.litShotId;
     playShot(rules, SHOT_ENTRIES[lit] && lit !== 'roundhouse' ? lit : 'trestle');
   }
-  // Couple cars on the ramps (never the Roundhouse, which would take delivery) until the train is long.
-  for (let shots = 0; shots < 10 && rules.getSnapshot().freight.cars < COVER.cars; shots += 1) {
-    playShot(rules, shots % 2 === 0 ? 'trestle' : 'viaduct');
-  }
   popDome(rules, 'dome-east');
   const ball = primary(rules);
   if (ball) {
-    // The haul: the ball flies up the middle toward the Roundhouse with the whole train behind it.
-    const h = COVER.haul;
-    placeBall(ball, h.x, h.y, h.vx, h.vy);
-    stepUntil(rules, () => ball.y > COVER.catchY || ball.ramp !== null, 1.2);
+    const e = SHOT_ENTRIES.viaduct;
+    placeBall(ball, e.x, e.y, e.vx, e.vy);
+    stepUntil(rules, () => ball.ramp !== null && !ball.ramp.passedApex && ball.z > COVER.climbZ, 2);
   }
   return scene;
 }
@@ -213,8 +202,6 @@ function stageMultiball(seed) {
 
 const END_MIN_SCORE = 2_600_000;
 const END_MAX_SHOTS = 24;
-const END_DELIVERED_CARS = 4;
-const END_RUNAWAY_CARS = 6;
 
 /**
  * End of the line: a heroic 1-ball match played honestly through real ball control, two Alpine
@@ -243,21 +230,12 @@ function stageEnd(seed) {
     stepUntil(rules, sawEvent('bridge-save'), 1.5);
     stepFor(rules, 0.1);
   }
-  // One train hauled home and delivered...
-  for (let shots = 0; shots < 10 && rules.getSnapshot().freight.cars < END_DELIVERED_CARS; shots += 1) {
-    playShot(rules, shots % 2 === 0 ? 'trestle' : 'viaduct');
-  }
-  playShot(rules, 'roundhouse', 1);
   for (let shots = 0; shots < END_MAX_SHOTS; shots += 1) {
     const s = rules.getSnapshot();
     if (s.score >= END_MIN_SCORE) break;
     const lit = s.headlamp.litShotId;
     playShot(rules, SHOT_ENTRIES[lit] && lit !== 'roundhouse' ? lit : 'trestle');
     if (shots % 3 === 1) popDome(rules, 'dome-summit');
-  }
-  // ...then a greedy second train that never makes it home: the last ball drains with it in tow.
-  for (let shots = 0; shots < 10 && rules.getSnapshot().freight.cars < END_RUNAWAY_CARS; shots += 1) {
-    playShot(rules, shots % 2 === 0 ? 'viaduct' : 'trestle');
   }
   // Let opening ball-save and active Brass Bridge expire cleanly before draining naturally.
   for (let i = 0; i < 40; i += 1) {

@@ -9,7 +9,6 @@ import { createSteamGauge } from '../rules/steam-pressure-multiplier.js';
 import { createBridgeSaveController } from '../rules/burn-steam-bridge-save.js';
 import { createKickbackRelight } from '../rules/left-kickback-relight.js';
 import { createRoundhouseLocks } from '../rules/roundhouse-car-locks.js';
-import { createFreightConsist } from '../rules/freight-consist-haul-or-deliver.js';
 import { createBallSaveAndTilt } from '../rules/ball-save-and-tilt.js';
 import { createDropBanksLogic } from '../rules/drop-target-banks-logic.js';
 import { createTopRolloverLanes } from '../rules/top-rollover-lane-change.js';
@@ -64,7 +63,6 @@ export const GAME_PHASES = Object.freeze([
 export function createGameRules(layoutInput = null, options = {}) {
   const dropBanks = createDropBanksLogic(layoutInput?.DROP_BANKS);
   const roundhouse = createRoundhouseLocks(layoutInput?.ROUNDHOUSE);
-  const freight = createFreightConsist();
   const physics = assemblePhysicsTable(layoutInput, {
     dropBankFamily: dropBanks.family,
     scoopFamily: roundhouse.family,
@@ -179,7 +177,7 @@ export function createGameRules(layoutInput = null, options = {}) {
   }
 
   const sharedCtx = {
-    physics, match, sequence, headlamp, steam, bridgeSave, kickback, roundhouse, freight, ballSaveTilt,
+    physics, match, sequence, headlamp, steam, bridgeSave, kickback, roundhouse, ballSaveTilt,
     dropBanks, topLanes, skillCombo, control, spinner, bonusTally, routes, jackpots, multiball,
     multiballManager, wizard, wizardTracker, alpineCombos, timetables, accolades, replayTape,
     tapePlayback, challenges, drills, leaderboard, telemetryTrackers, telemetryAudit, mechanics,

@@ -7,7 +7,7 @@ import { createExpandedSystemsRouter } from './expanded-systems-router.js';
 
 export function createPhysicsEventRouter(ctx) {
   const {
-    physics, match, headlamp, steam, bridgeSave, kickback, roundhouse, freight, ballSaveTilt,
+    physics, match, headlamp, steam, bridgeSave, kickback, roundhouse, ballSaveTilt,
     dropBanks, topLanes, skillCombo, control, spinner, routes, multiball, wizard, drills,
     alpineCombos, multiballManager, wizardTracker, accolades, telemetry, mechanics,
     emit, addCallout, addScore, syncHeadlampFlags, spawnAutoMultiballExtra,
@@ -129,26 +129,6 @@ export function createPhysicsEventRouter(ctx) {
     syncHeadlampFlags();
   }
 
-  /** The signature rule: every ramp made couples one more freight car behind the ball. */
-  function coupleFreightCar(out, rampId) {
-    const c = freight.couple(rampId);
-    if (!c.coupled) return;
-    addCallout(out, 'freight-couple', `CAR ${c.cars} COUPLED · ${c.cargoName}`, `HAULING ${c.cars} CARS · ${c.cargo.toLocaleString()} CARGO · DELIVER AT THE ROUNDHOUSE`);
-    emit(out, { type: 'freight-couple', ...c });
-  }
-
-  /** The Roundhouse takes delivery of the whole consist at the live steam multiplier. */
-  function deliverFreight(out, mult) {
-    const d = freight.deliver(mult);
-    if (!d) return;
-    addScore(out, d.points, 'freight-delivery');
-    addCallout(out, 'freight-delivery', `DELIVERED! ${d.cars} CARS`, `${d.cargo.toLocaleString()} CARGO × ${mult} STEAM`, d.points);
-    telemetry?.timeline.recordEvent('freight-delivery', `DELIVERED ${d.cars} CARS`, {
-      ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: d.points, totalScore: match.score,
-    });
-    emit(out, { type: 'freight-delivery', ...d });
-  }
-
   function processPhysicsEvent(ev, out) {
     emit(out, ev);
     if (ballSaveTilt.snapshot().tilted && ev.type !== 'drain') return;
@@ -206,7 +186,6 @@ export function createPhysicsEventRouter(ctx) {
         mechanics?.crossingGate.onRampMade(ev.id);
         telemetry?.ramps.recordRampMade({ rampId: ev.id, ballId: ev.ballId, speed: ev.speed, elapsedSec: match.elapsed });
         handleMajorShot(out, ev.id, { isRamp: true });
-        coupleFreightCar(out, ev.id);
         if (match.phase === 'playing') {
           const rampMb = multiballManager.onRampMade(ev.id, physics.activeBalls().length);
           if (rampMb.started) triggerExtraMultiballStart(out, rampMb);
@@ -256,7 +235,6 @@ export function createPhysicsEventRouter(ctx) {
       }
       case 'roundhouse-scoop': {
         alpineCombos.onTransitEvent('saucer-capture');
-        deliverFreight(out, mult);
         if ((wizard.snapshot().qualified || wizardTracker.nextQualifiedWizard()) && !wizard.snapshot().active && !wizardTracker.isActive()) {
           triggerWizardStart(out);
           break;

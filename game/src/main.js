@@ -1,14 +1,10 @@
-// SWITCHBACK, an alpine mountain railway pinball table in 3D. The ball hauls a freight train: every
-// ramp couples one more car behind it, the Roundhouse takes delivery at the live steam multiplier,
-// and a drain with cars in tow is a runaway that loses the load. Every ramp also turns the
-// turntable: follow the headlamp to build steam, burn steam to save your ball.
+// SWITCHBACK, an alpine mountain railway pinball table in 3D. Every ramp turns the turntable:
+// follow the headlamp to build steam, burn steam to save your ball.
 //
-// This file boots the game. It imports the table in reading order (the freight rule and its cars,
-// the layout, then the physics that plays on it, the rules that score it, the toys, the 3D scene,
-// the HUD, sound, input and screens), steps the physics at a fixed 480 Hz under a 60 fps render loop, and routes input.
+// This file boots the game. It imports the table in reading order (the layout, then the physics
+// that plays on it, the rules that score it, the toys, the 3D scene, the HUD, sound, input and
+// screens), steps the physics at a fixed 480 Hz under a 60 fps render loop, and routes input.
 // ?shot=cover|switchback|bridge-save|bonus|multiball|end&seed=N stages a real scene for a screenshot.
-import './rules/freight-consist-haul-or-deliver.js';
-import './render3d/freight-cars-behind-the-ball.js';
 import './table/switchback-table-layout.js';
 import './physics/fixed-step-collision-solver.js';
 import './physics/ball-with-real-weight.js';
@@ -51,7 +47,6 @@ import { createPlayfield } from './render3d/topo-map-playfield-art.js';
 import { createRampModels } from './render3d/ramp-models.js';
 import { createTargetsAndFlippers } from './render3d/table-targets-and-flippers.js';
 import { createChromeBalls } from './render3d/chrome-ball-and-trail.js';
-import { createFreightCars } from './render3d/freight-cars-behind-the-ball.js';
 import { createSignalInserts } from './lights/railway-signal-inserts.js';
 import { createRouteArrows } from './lights/lit-route-arrows.js';
 import './audio/flipper-and-rubber-sounds.js';
@@ -98,7 +93,6 @@ function buildView(canvas) {
     signals: createSignalInserts(stage.root),
     arrows: createRouteArrows(stage.root),
     balls: createChromeBalls(stage.root, stage.renderer),
-    freight: createFreightCars(stage.root),
     cameraRig: createCameraRig(16 / 10),
   };
   return parts;
@@ -115,7 +109,6 @@ function drawView(view, snap, physics, time, dt) {
   view.signals.update(snap, physics, time);
   view.arrows.update(snap, physics, time);
   view.balls.update(snap);
-  view.freight.update(snap);
   view.cameraRig.update(dt, shake);
   view.stage.render(view.cameraRig.camera);
 }

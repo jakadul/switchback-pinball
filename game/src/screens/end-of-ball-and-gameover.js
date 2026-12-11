@@ -106,15 +106,16 @@ export function createEndScreens(host, onPlayAgain, { enableInitials = false, on
   function renderReport(snap) {
     const r = snap.lastMatchResult ?? {};
     const entry = r.entry ?? r;
+    const rank = snap.conductorRank?.current;
     const placement = r.placement ? `#${r.placement} TOP 5` : 'OUTSIDE TOP 5';
     const pill = `GRADE ${entry.grade ?? '—'} · ${placement} · ${snap.trophies?.unlockedCount ?? 0}/${snap.trophies?.totalCount ?? TABLE_SCOPE_COUNTS.trophies} TROPHIES`;
     const grid = el('div', 'final-grid', [
       line('ROUTES', `${snap.routes?.completedCount ?? 0}/${snap.routes?.totalRoutes ?? 0}`),
       line('PEAK STEAM', `×${snap.steam?.peakMultiplier ?? 1}`),
       line('BRIDGE SAVES', String(snap.bridge?.savesTotal ?? 0)),
-      line('TRAINS DELIVERED', `${snap.freight?.deliveries ?? 0} · ${formatScore(snap.freight?.deliveredTotal ?? 0)}`),
+      line('SKILL SAVES', String(snap.control?.totalSkills ?? 0)),
       line('NAMED COMBOS', `${snap.combos?.discoveredCount ?? 0}/${snap.combos?.totalCatalog ?? TABLE_SCOPE_COUNTS.combos}`),
-      line('CARS RUN AWAY', `${snap.freight?.carsLost ?? 0} · ${formatScore(snap.freight?.cargoLost ?? 0)}`),
+      line('RANK', rank ? `${rank.tier}/${snap.conductorRank.totalRanks}` : '—'),
     ]);
     const entries = (snap.leaderboard?.entries ?? []).slice(0, 5);
     const board = el('div', 'leaderboard', entries.map((e, i) => {

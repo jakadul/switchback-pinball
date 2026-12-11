@@ -225,7 +225,7 @@ function paintLegends(g) {
   g.fillStyle = '#5a2f6e';
   g.textAlign = 'center';
   g.fillText(letters.split('').join(' '), px(TABLE.centerX), py(96));
-  plaque(g, 'EVERY RAMP COUPLES A FREIGHT CAR', px(TABLE.centerX), py(27.4), 680, 46, '#2a1f4a', '#ffd27a');
+  plaque(g, 'EVERY RAMP TURNS THE TURNTABLE', px(TABLE.centerX), py(27.4), 640, 46, '#2a1f4a', '#ffd27a');
 }
 
 /** The playfield mesh with its painted texture, added to `root`. */

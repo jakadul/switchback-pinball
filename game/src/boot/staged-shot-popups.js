@@ -54,12 +54,6 @@ export function popupsFor(shot, rules, scores) {
     // their hardware: the last Steam Dome that paid, and the ramp the ball is climbing right now.
     const dome = POP_BUMPERS.find((d) => d.id === scores.lastDome);
     if (dome && scores.lastDomePoints) out.push({ text: `+${fmt(scores.lastDomePoints)}`, tone: 'gold', size: 'sm', x: dome.x, y: dome.y + 3, z: 12 });
-    // The train: a pill beside the last car, naming the load it hauls.
-    if (s.freight?.cars > 0 && ball) {
-      // Beside the middle of the train, on the open side away from the cars.
-      const outward = ball.x > TABLE.centerX ? 1 : -1;
-      out.push({ text: `${s.freight.cars} CARS · ${fmt(s.freight.cargo)} CARGO`, tone: 'gold', size: 'sm', x: ball.x + outward * 17, y: ball.y - 20, z: 3 });
-    }
     const rampId = ball?.ramp?.id;
     if (rampId) {
       const base = s.headlamp.litShotId === rampId ? SCORE_VALUES.litShotBase : rampId === 'summitSpiral' ? SCORE_VALUES.summitSpiralRamp : SCORE_VALUES.unlitRamp;
@@ -67,7 +61,7 @@ export function popupsFor(shot, rules, scores) {
       out.push({ text: `${shotLabel(rampId).split(' ').pop()} +${fmt(scaleBySteam(base, mult))}`, tone: 'green', size: 'sm', x: ball.x + outward * 4.5, y: ball.y - 7, z: 4 });
     }
   } else if (shot === 'switchback' && scores.shotPoints) {
-    out.push({ tone: 'hero', text: `SWITCHBACK! +${fmt(scores.shotPoints)}`, sub: `TURNTABLE → ${shotLabel(s.headlamp.litShotId)} LIT · ×${mult}${s.freight?.cars ? ` · ${s.freight.cars} CARS IN TOW` : ''}`, screen: { x: 0.5, y: 0.66 } });
+    out.push({ tone: 'hero', text: `SWITCHBACK! +${fmt(scores.shotPoints)}`, sub: `TURNTABLE → ${shotLabel(s.headlamp.litShotId)} LIT · ×${mult}`, screen: { x: 0.5, y: 0.66 } });
   } else if (shot === 'bridge-save') {
     const saved = (s.callouts ?? []).find((c) => c.code === 'bridge-save');
     out.push({ tone: 'hero', text: 'BALL SAVED!', sub: saved?.points ? `BRASS BRIDGE · +${fmt(saved.points)}` : 'BRASS BRIDGE', screen: { x: 0.5, y: 0.2 } });

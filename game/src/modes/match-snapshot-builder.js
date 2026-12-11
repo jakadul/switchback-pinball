@@ -14,8 +14,6 @@ import {
   SAUCERS,
 } from '../table/switchback-table-layout.js';
 import { predictFeed } from '../physics/predictable-inlane-guides.js';
-import { trailPoint } from '../physics/ball-with-real-weight.js';
-import { FREIGHT } from '../rules/freight-consist-haul-or-deliver.js';
 import { PLAYFIELD_INSERTS, evaluatePlayfieldInserts } from '../lights/playfield-insert-catalog.js';
 import { ALL_THIRTY_SIX_DRILLS } from './twelve-practice-shot-drills.js';
 import { ALL_NINETY_SIX_ALPINE_COMBOS } from '../combos/alpine-combo-catalog-four-shot.js';
@@ -29,16 +27,7 @@ import { BONUS_LADDER_TIERS } from '../trophies/bonus-10x-multiplier-ladder.js';
 import { buildReplayHudSummary } from '../replay/replay-hud-summary.js';
 
 /** Exact dynamically derived counts of every real playfield & rule system in SWITCHBACK. */
-/** The ball's recorded path as [x, y, z] points, newest first (at most the trail length). */
-function pathOf(ball) {
-  const out = [];
-  const pt = { x: 0, y: 0, z: 0 };
-  for (let k = 0; trailPoint(ball, k, pt); k += 1) out.push([pt.x, pt.y, pt.z]);
-  return out;
-}
-
 export const TABLE_SCOPE_COUNTS = Object.freeze({
-  freightCars: FREIGHT.maxCars,
   flippers: FLIPPERS.length,
   bumpers: POP_BUMPERS.length,
   ramps: RAMPS.length,
@@ -172,7 +161,6 @@ export function buildMatchSnapshot(ctx) {
     bridgeSave,
     kickback,
     roundhouse,
-    freight,
     ballSaveTilt,
     dropBanks,
     topLanes,
@@ -234,8 +222,6 @@ export function buildMatchSnapshot(ctx) {
       rollAngle: b.rollAngle,
       rollAxisX: b.rollAxisX,
       rollAxisY: b.rollAxisY,
-      // The ball's recent path (newest first), so the hauled freight cars can follow it.
-      path: pathOf(b),
     })),
     headlamp: headlamp.snapshot(),
     switchback: sequence.snapshot(),
@@ -243,7 +229,6 @@ export function buildMatchSnapshot(ctx) {
     bridge: bridgeSave.snapshot(),
     kickback: kickback.snapshot(),
     roundhouse: rhSnap,
-    freight: freight ? freight.snapshot() : null,
     coalBunker: physics.coalBunker.snapshot(),
     standups: physics.standups.snapshot(),
     tilt: ballSaveTilt.snapshot(),

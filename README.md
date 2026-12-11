@@ -6,7 +6,7 @@
 
 Built for the [make.fun Best Pinball Game Bounty](https://make.fun/bounty/best-pinball-game-20261208-1600).
 
-**Every ramp couples a freight car: haul the train into the Roundhouse before the ball drains.**
+**Every ramp turns the turntable: follow the headlamp to build steam, burn steam to save your ball.**
 
 SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the browser on a deterministic **480 Hz** fixed-step collision solver (8 substeps per 60 Hz frame), Three.js 3D dusk-gorge cabinet visuals, and **14 procedural Web Audio instruments** — zero network requests and zero external asset dependencies.
 
@@ -14,10 +14,9 @@ SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the 
 
 ## Signature Pinball Mechanic
 
-1. **The Ball Hauls a Freight Train (haul or deliver)**: Every ramp made couples one more numbered freight car behind the ball, up to **8 cars**, and they ride behind it on the playfield and up the ramp rails. Car *k* carries `k × 40,000` of cargo, so a 6-car train carries `840,000`. Shoot the **Roundhouse** to take delivery: the whole load pays out at the live Steam multiplier (`840,000 × 6 = 5,040,000`). Drain the last ball with cars in tow and the train is a **runaway**: the load is lost and the end screen counts it (`CARS RUN AWAY`). Every ramp is a choice: couple one more car, or turn for the Roundhouse and bank it.
-2. **Rotating Locomotive Turntable & Headlamp**: Every completed ramp mechanically pivots the central locomotive turntable (`x = 24.3, y = 70.5 cm`) and sweeps its emerald headlamp onto the next Switchback zigzag shot (`Tunnel Orbit`, `Timber Trestle`, `Roundhouse`, `Stone Viaduct`, `Gorge Orbit`).
-3. **Boiler Steam Pressure (`1×`–`6×`)**: Following the lit headlamp builds Boiler Steam up to **6×** global scoring multiplier (`25,000 × Steam` per lit shot). Steam vents gradually when idle, rewarding controlled, deliberate shot chains.
-4. **Burn Steam Brass Bridge Save (`[B]` / `[E]` / `[W]`)**: Trade **2 Steam bars** at any moment to pneumatically raise the Brass Drain Bridge post between the flippers (`0.18 s` rise time, `8.0 s` active hold). Every rebound pays `10,000` and keeps your ball alive at the direct cost of multiplier pressure.
+1. **Rotating Locomotive Turntable & Headlamp**: Every completed ramp mechanically pivots the central locomotive turntable (`x = 24.3, y = 70.5 cm`) and sweeps its emerald headlamp onto the next Switchback zigzag shot (`Tunnel Orbit`, `Timber Trestle`, `Roundhouse`, `Stone Viaduct`, `Gorge Orbit`).
+2. **Boiler Steam Pressure (`1×`–`6×`)**: Following the lit headlamp builds Boiler Steam up to **6×** global scoring multiplier (`25,000 × Steam` per lit shot). Steam vents gradually when idle, rewarding controlled, deliberate shot chains.
+3. **Burn Steam Brass Bridge Save (`[B]` / `[E]` / `[W]`)**: Trade **2 Steam bars** at any moment to pneumatically raise the Brass Drain Bridge post between the flippers (`0.18 s` rise time, `8.0 s` active hold). Every rebound pays `10,000` and keeps your ball alive at the direct cost of multiplier pressure.
 
 ---
 
@@ -35,7 +34,7 @@ SWITCHBACK is a 3D alpine mountain railway pinball table running offline in the 
 | **80 Alpine Trophies, 36 Conductor Ranks & 10× Bonus** | **80 Playable Alpine Trophies & Achievements** (16 core table challenges + 24 core mastery trophies + 40 grand mastery trophies across Bronze/Silver/Gold/Platinum), **36 Conductor Ranks** from *Apprentice Oiler* up to **25,000,000** *Supreme Trans-Alpine Sovereign*, and a **10× End-of-Ball Bonus Multiplier Ladder** with `8×+` Bonus Hold carry-over |
 | **Live Telemetry & Service Menu** | Real-time Shot Accuracy, Flipper Bat Zone Heatmap (Base/Mid/Sweet/Tip), 3-Ramp Velocity Histogram, Cradle Control Rating, Drain Forensics, Switchback Streak & Steam Dwell analytics, 50V Solenoid Coil Profiler, Rubber Elasticity Profiles, and **3 Operator Presets** (Standard Arcade, IFPA Tournament, Alpine Express 5-Ball) |
 | **Procedural Web Audio** | **14 Web Audio instruments**: flipper/rubber snaps, brass dome bells, steam whistle chords, turntable gear-motor hum, drop-target clunks, scoop solenoid kicker, metal wireform roll, wooden cabinet replay knocker, 60 Hz tilt relay buzz, Summit brass fanfare, high-score victory melody, and dynamic alpine dusk wind & boiler ambience |
-| **Codebase Architecture** | **202 JS source modules** (`203` game source files with `index.html`) organized cleanly by domain (`physics/`, `table/`, `rules/`, `modes/`, `combos/`, `multiballs/`, `wizards/`, `timetables/`, `trophies/`, `routes/`, `drills/`, `replay/`, `telemetry/`, `mechanics/`, `toys/`, `render3d/`, `lights/`, `hud/`, `audio/`, `input/`, `screens/`, `boot/`) |
+| **Codebase Architecture** | **199 JS source modules** (`200` game source files with `index.html`) organized cleanly by domain (`physics/`, `table/`, `rules/`, `modes/`, `combos/`, `multiballs/`, `wizards/`, `timetables/`, `trophies/`, `routes/`, `drills/`, `replay/`, `telemetry/`, `mechanics/`, `toys/`, `render3d/`, `lights/`, `hud/`, `audio/`, `input/`, `screens/`, `boot/`) |
 
 ---
 
