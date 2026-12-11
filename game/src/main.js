@@ -249,7 +249,8 @@ function runGame(view, hud, screensHost, statusEl) {
     last = now;
     rules.step(dt);
     latest = rules.getSnapshot();
-    view.cameraRig.focus(latest.multiball?.active ? 'multiball' : 'play');
+    if (latest.multiball?.active) view.cameraRig.focus('multiball');
+    else view.cameraRig.followBall(latest.balls?.[0]?.y ?? 0);
     drawView(view, latest, rules.physics, now / 1000, dt);
     updateHud(hud, latest, null);
     ends.update(latest);
