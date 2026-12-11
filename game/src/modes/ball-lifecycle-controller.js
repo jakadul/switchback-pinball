@@ -18,6 +18,7 @@ export function createBallLifecycleController(ctx) {
     bridgeSave,
     kickback,
     roundhouse,
+    freight,
     ballSaveTilt,
     dropBanks,
     topLanes,
@@ -259,6 +260,16 @@ export function createBallLifecycleController(ctx) {
 
     if (remaining + queued > 0) return;
 
+    // The last ball is gone with cars still coupled: the train runs away and its load is lost.
+    const lost = freight?.runaway(match.ballNumber, steam.multiplier());
+    if (lost) {
+      addCallout(out, 'freight-runaway', `RUNAWAY! ${lost.cars} CARS LOST`, `${lost.unpaid.toLocaleString()} NEVER DELIVERED`);
+      telemetryTrackers.timeline.recordEvent('freight-runaway', `RUNAWAY ${lost.cars} CARS`, {
+        ballNumber: match.ballNumber, elapsedSec: match.elapsed, scoreDelta: 0, totalScore: match.score,
+      });
+      emit(out, { type: 'freight-runaway', ...lost });
+    }
+
     if (wizard.snapshot().active) {
       wizard.forceEnd();
       steam.setFloorBars(0);
@@ -327,7 +338,7 @@ export function createBallLifecycleController(ctx) {
     recentCallouts.length = 0;
 
     headlamp.reset(); steam.resetAll(); bridgeSave.resetAll(); kickback.resetAll();
-    roundhouse.resetAll(); ballSaveTilt.resetAll(); dropBanks.resetAll();
+    roundhouse.resetAll(); freight?.resetAll(); ballSaveTilt.resetAll(); dropBanks.resetAll();
     physics.coalBunker.resetAll(); physics.standups.resetAll();
     topLanes.resetAll(); skillCombo.resetAll(); alpineCombos.resetAll();
     control.resetAll(); spinner.resetAll(); bonusTally.reset();

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { toWorld } from '../render3d/cabinet-and-gorge-scene.js';
 import { el, formatScore, injectStyles, setText } from './giant-score-and-best.js';
 
-export const THE_RULE = 'EVERY RAMP TURNS THE TURNTABLE — FOLLOW THE HEADLAMP TO BUILD STEAM, BURN STEAM TO SAVE YOUR BALL';
+export const THE_RULE = 'EVERY RAMP COUPLES A FREIGHT CAR — HAUL THE TRAIN INTO THE ROUNDHOUSE BEFORE THE BALL DRAINS';
 const RECENT_SECONDS = 3;
 
 // The banner lives only in the centre safe zone between the two side panels; one line, always.
@@ -89,7 +89,7 @@ export function createPlayfieldPopups(host) {
 /** The timetable bar's two scope lines, every figure from TABLE_SCOPE_COUNTS. */
 export function scopeLines(c = TABLE_SCOPE_COUNTS) {
   return [
-    `${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} SHOTS · ${c.litInserts} LIT INSERTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUPS · ${c.physicsHz} Hz`,
+    `${c.freightCars}-CAR FREIGHT TRAIN · ${c.flippers} FLIPPERS · ${c.bumpers} STEAM DOMES · ${c.ramps} 3D RAMPS · ${c.namedShots} SHOTS · ${c.litInserts} LIT INSERTS · ${c.saucers} SAUCERS · ${c.spinners} SPINNERS · ${c.dropTargets} DROP & ${c.standupTargets} STANDUPS · ${c.physicsHz} Hz`,
     `${c.routes} ROUTES (${c.routeLines} LINES) · ${c.multiballs} MULTIBALLS · ${c.wizards} WIZARDS · ${c.combos} COMBOS · ${c.stationAwards} AWARDS · ${c.bonusMaxX}× BONUS · ${c.conductorRanks} RANKS · ${c.trophies} TROPHIES · ${c.drills} DRILLS · ${c.physicsHz} Hz REPLAY TAPE`,
   ];
 }
@@ -116,6 +116,14 @@ function recentCallout(snap, codes) {
 export function coverHero(snap) {
   const mult = snap.steam?.multiplier ?? 1;
   const rh = snap.roundhouse ?? { lockedCars: 0, carsNeeded: 3 };
+  const fr = snap.freight;
+  if (fr?.cars > 0) {
+    // The signature rule as the hero: the train in tow, what delivering it pays, what a drain costs.
+    return {
+      headline: `${fr.cars} CARS IN TOW · ${formatScore(fr.cargo * mult)}`,
+      sub: `DELIVER AT THE ROUNDHOUSE: ${formatScore(fr.cargo)} CARGO × ${mult} STEAM · DRAIN = RUNAWAY`,
+    };
+  }
   return {
     headline: `${snap.headlamp?.litShotLabel ?? ''} +${formatScore(scaleBySteam(SCORE_VALUES.litShotBase, mult))}`,
     sub: `FOLLOW THE HEADLAMP · ×${mult} STEAM · ROUNDHOUSE LOCK ${rh.lockedCars}/${rh.carsNeeded}`,
@@ -140,6 +148,8 @@ export function headlineFor(snap, focus = null) {
   if (snap.multiball?.active) return multiball;
   if (snap.bridge?.active || recentCallout(snap, ['bridge-save'])) return bridge;
   if (snap.headlamp?.turning || recentCallout(snap, ['lit-shot'])) return switchback;
+  const freight = recentCallout(snap, ['freight-delivery', 'freight-runaway']);
+  if (freight) return freight.title;
   const big = recentCallout(snap, ['car-locked', 'route-complete', 'super-jackpot', 'skill-shot', 'wizard-start']);
   if (big) return big.title;
   return follow;
